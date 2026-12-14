@@ -1,3 +1,4 @@
+import '../v2/ui.dart';
 import 'package:flutter/material.dart';
 import './register.dart';
 import './forgot.dart';
@@ -43,7 +44,7 @@ class _LoginScreenState extends State<LoginScreen> {
       ScaffoldMessenger.of(context).showSnackBar(
         const SnackBar(
           content: Text("Login Successful!"),
-          backgroundColor: Color(0xFF22C55E),
+          backgroundColor: Color(0xFF086651),
         ),
       );
 
@@ -133,15 +134,10 @@ class _LoginScreenState extends State<LoginScreen> {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      backgroundColor: const Color(0xFFF8FAFC),
-      appBar: AppBar(
-        backgroundColor: const Color(0xFFF8FAFC),
-        elevation: 0,
-        automaticallyImplyLeading: false,
-      ),
+      backgroundColor: const Color(0xFFF5F6F1),
       body: SafeArea(
         child: SingleChildScrollView(
-          padding: const EdgeInsets.symmetric(horizontal: 24, vertical: 10),
+          padding: const EdgeInsets.symmetric(horizontal: 22, vertical: 20),
           child: Form(
             key: _formKey,
             child: Column(
@@ -149,39 +145,25 @@ class _LoginScreenState extends State<LoginScreen> {
               children: [
                 const SizedBox(height: 10),
 
-                const Icon(
-                  Icons.fitness_center,
-                  color: Color(0xFF22C55E),
-                  size: 55,
-                ),
-
-                const SizedBox(height: 15),
-
-                const Text(
-                  "Welcome Back",
-                  textAlign: TextAlign.center,
-                  style: TextStyle(
-                    color: Color(0xFF0F172A),
-                    fontSize: 30,
-                    fontWeight: FontWeight.bold,
+                Align(alignment: Alignment.centerLeft, child: brand()),
+                gap(22),
+                ClipRRect(
+                  borderRadius: BorderRadius.circular(26),
+                  child: Image.asset(
+                    'assets/train.jpg',
+                    height: 154,
+                    fit: BoxFit.cover,
+                    alignment: const Alignment(0, .22),
                   ),
                 ),
-
-                const SizedBox(height: 8),
-
-                const Text(
-                  "Log in to continue your fitness journey",
-                  textAlign: TextAlign.center,
-                  style: TextStyle(color: Color(0xFF64748B), fontSize: 14),
-                ),
-
-                const SizedBox(height: 35),
-
+                gap(22),
+                Text('Welcome back', style: type(30, ink, FontWeight.w800)),
+                gap(20),
                 OutlinedButton(
                   style: OutlinedButton.styleFrom(
                     minimumSize: const Size(double.infinity, 55),
                     backgroundColor: Colors.white,
-                    side: const BorderSide(color: Color(0xFFCBD5E1)),
+                    side: const BorderSide(color: Color(0xFFCFDAD3)),
                     shape: RoundedRectangleBorder(
                       borderRadius: BorderRadius.circular(12),
                     ),
@@ -202,7 +184,7 @@ class _LoginScreenState extends State<LoginScreen> {
                       Text(
                         "Continue with Google",
                         style: TextStyle(
-                          color: Color(0xFF0F172A),
+                          color: Color(0xFF112D28),
                           fontSize: 16,
                           fontWeight: FontWeight.w600,
                         ),
@@ -215,7 +197,7 @@ class _LoginScreenState extends State<LoginScreen> {
 
                 Row(
                   children: [
-                    const Expanded(child: Divider(color: Color(0xFFCBD5E1))),
+                    const Expanded(child: Divider(color: Color(0xFFCFDAD3))),
                     Padding(
                       padding: const EdgeInsets.symmetric(horizontal: 15),
                       child: Text(
@@ -227,7 +209,7 @@ class _LoginScreenState extends State<LoginScreen> {
                         ),
                       ),
                     ),
-                    const Expanded(child: Divider(color: Color(0xFFCBD5E1))),
+                    const Expanded(child: Divider(color: Color(0xFFCFDAD3))),
                   ],
                 ),
 
@@ -236,7 +218,7 @@ class _LoginScreenState extends State<LoginScreen> {
                 TextFormField(
                   controller: emailController,
                   keyboardType: TextInputType.emailAddress,
-                  style: const TextStyle(color: Color(0xFF0F172A)),
+                  style: const TextStyle(color: Color(0xFF112D28)),
                   decoration: _inputDecoration(hint: "Email address"),
                   validator: (value) {
                     if (value == null || value.trim().isEmpty) {
@@ -258,7 +240,7 @@ class _LoginScreenState extends State<LoginScreen> {
                 TextFormField(
                   controller: passwordController,
                   obscureText: hidePassword,
-                  style: const TextStyle(color: Color(0xFF0F172A)),
+                  style: const TextStyle(color: Color(0xFF112D28)),
                   decoration: _inputDecoration(
                     hint: "Password",
                     suffixIcon: IconButton(
@@ -271,7 +253,7 @@ class _LoginScreenState extends State<LoginScreen> {
                         hidePassword
                             ? Icons.visibility_off_outlined
                             : Icons.visibility_outlined,
-                        color: const Color(0xFF64748B),
+                        color: const Color(0xFF5C706A),
                       ),
                     ),
                   ),
@@ -304,7 +286,7 @@ class _LoginScreenState extends State<LoginScreen> {
                     child: const Text(
                       "Forgot Password?",
                       style: TextStyle(
-                        color: Color(0xFF2563EB),
+                        color: Color(0xFF086651),
                         fontWeight: FontWeight.w600,
                       ),
                     ),
@@ -317,7 +299,7 @@ class _LoginScreenState extends State<LoginScreen> {
                   height: 55,
                   child: ElevatedButton(
                     style: ElevatedButton.styleFrom(
-                      backgroundColor: const Color(0xFF0F172A),
+                      backgroundColor: const Color(0xFF112D28),
                       foregroundColor: Colors.white,
                       shape: RoundedRectangleBorder(
                         borderRadius: BorderRadius.circular(12),
@@ -341,7 +323,7 @@ class _LoginScreenState extends State<LoginScreen> {
                   children: [
                     const Text(
                       "Don't have an account?",
-                      style: TextStyle(color: Color(0xFF64748B)),
+                      style: TextStyle(color: Color(0xFF5C706A)),
                     ),
                     TextButton(
                       onPressed: () {
@@ -355,7 +337,7 @@ class _LoginScreenState extends State<LoginScreen> {
                       child: const Text(
                         "Sign up",
                         style: TextStyle(
-                          color: Color(0xFF2563EB),
+                          color: Color(0xFF086651),
                           fontWeight: FontWeight.w600,
                         ),
                       ),
@@ -381,11 +363,11 @@ class _LoginScreenState extends State<LoginScreen> {
       suffixIcon: suffixIcon,
       enabledBorder: OutlineInputBorder(
         borderRadius: BorderRadius.circular(12),
-        borderSide: const BorderSide(color: Color(0xFFCBD5E1)),
+        borderSide: const BorderSide(color: Color(0xFFCFDAD3)),
       ),
       focusedBorder: OutlineInputBorder(
         borderRadius: BorderRadius.circular(12),
-        borderSide: const BorderSide(color: Color(0xFF22C55E), width: 1.5),
+        borderSide: const BorderSide(color: Color(0xFF086651), width: 1.5),
       ),
       errorBorder: OutlineInputBorder(
         borderRadius: BorderRadius.circular(12),

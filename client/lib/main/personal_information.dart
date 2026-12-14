@@ -12,15 +12,15 @@ class PersonalInformationScreen extends StatefulWidget {
 }
 
 class _PersonalInformationScreenState extends State<PersonalInformationScreen> {
-  static const Color primary = Color(0xFF1DB954);
-  static const Color primaryDark = Color(0xFF128C3F);
-  static const Color scaffoldBg = Color(0xFFF6F8F6);
+  static const Color primary = Color(0xFF086651);
+  static const Color primaryDark = Color(0xFF124D40);
+  static const Color scaffoldBg = Color(0xFFF5F6F1);
   static const Color surface = Color(0xFFFFFFFF);
-  static const Color textDark = Color(0xFF16201C);
-  static const Color textMuted = Color(0xFF6B7570);
-  static const Color softMint = Color(0xFFE4F5E8);
-  static const Color border = Color(0xFFE7ECE8);
-  static const Color danger = Color(0xFFEF6C6C);
+  static const Color textDark = Color(0xFF112D28);
+  static const Color textMuted = Color(0xFF5C706A);
+  static const Color softMint = Color(0xFFE5EEE6);
+  static const Color border = Color(0xFFE1E7DF);
+  static const Color danger = Color(0xFFC64032);
 
   final _formKey = GlobalKey<FormState>();
 
@@ -271,7 +271,7 @@ class _PersonalInformationScreenState extends State<PersonalInformationScreen> {
                     ),
                     const SizedBox(height: 20),
                     DropdownButtonFormField<String>(
-                      value: _selectedGender,
+                      initialValue: _selectedGender,
                       dropdownColor: surface,
                       style: const TextStyle(
                         color: textDark,

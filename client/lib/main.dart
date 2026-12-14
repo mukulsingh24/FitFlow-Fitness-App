@@ -1,8 +1,11 @@
+import 'package:flutter/foundation.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter/material.dart';
 import 'package:firebase_core/firebase_core.dart';
 
 import 'firebase_options.dart';
 import 'splash/splash_screen.dart';
+import 'v2/ui.dart';
 import 'services/notification_service.dart';
 
 Future<void> main() async {
@@ -10,8 +13,17 @@ Future<void> main() async {
 
   await Firebase.initializeApp(options: DefaultFirebaseOptions.currentPlatform);
 
-  await NotificationService.instance.initialize();
+  await NotificationService.instance.initialize().catchError((_) {});
 
+  LicenseRegistry.addLicense(() async* {
+    yield LicenseEntryWithLineBreaks([
+      'AIY Food',
+      'MiniLM',
+    ], await rootBundle.loadString('assets/LICENSE-aiy.txt'));
+    yield LicenseEntryWithLineBreaks([
+      'Manrope',
+    ], await rootBundle.loadString('assets/OFL.txt'));
+  });
   runApp(const FitFlowApp());
 }
 
@@ -23,14 +35,7 @@ class FitFlowApp extends StatelessWidget {
     return MaterialApp(
       debugShowCheckedModeBanner: false,
       title: 'FitFlow',
-      theme: ThemeData(
-        useMaterial3: true,
-        brightness: Brightness.dark,
-        colorScheme: ColorScheme.fromSeed(
-          seedColor: const Color(0xFF22C55E),
-          brightness: Brightness.dark,
-        ),
-      ),
+      theme: fitTheme(),
       home: const SplashScreen(),
     );
   }

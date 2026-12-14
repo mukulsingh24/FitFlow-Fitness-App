@@ -1,7 +1,10 @@
+import os
 from datetime import date
 
 from fastapi import FastAPI, Depends, HTTPException
 from sqlalchemy.orm import Session
+from sqlalchemy import text
+from sqlalchemy.exc import SQLAlchemyError
 
 from database import Base, engine, get_db
 from auth import verify_firebase_token
@@ -31,11 +34,15 @@ from schemas import (
     CalorieUpdate,
     NotificationCreate,
 )
-Base.metadata.create_all(bind=engine)
+from journal import router as journal_router
+
+if not os.getenv("VERCEL"):
+    Base.metadata.create_all(bind=engine)
 app = FastAPI(
     title="FitFlow API",
-    version="1.0.0",
+    version="2.0.0",
 )
+app.include_router(journal_router)
 
 @app.get("/")
 def root():
@@ -49,6 +56,16 @@ def health_check():
     return {
         "status": "healthy"
     }
+
+@app.get("/ready")
+def readiness(db: Session = Depends(get_db)):
+    try:
+        db.execute(text("SELECT key FROM fitflow_journal LIMIT 0"))
+        db.execute(text("SELECT id FROM users LIMIT 0"))
+    except SQLAlchemyError:
+        raise HTTPException(503, "Database unavailable") from None
+    return {"status": "ready", "version": app.version}
+
 
 @app.get("/me")
 def get_current_user(
@@ -1293,49 +1310,6 @@ def update_workout(
         "message": "Workout updated successfully",
     }
 
-
-@app.post("/notifications")
-def create_notification(
-    notification: NotificationCreate,
-    firebase_user=Depends(verify_firebase_token),
-    db: Session = Depends(get_db),
-):
-    firebase_uid = firebase_user.get("uid")
-
-    user = (
-        db.query(User)
-        .filter(User.firebase_uid == firebase_uid)
-        .first()
-    )
-
-    if user is None:
-        raise HTTPException(
-            status_code=404,
-            detail="User not found",
-        )
-
-    new_notification = Notification(
-        user_id=user.id,
-        title=notification.title,
-        message=notification.message,
-        type=notification.type,
-    )
-
-    db.add(new_notification)
-    db.commit()
-    db.refresh(new_notification)
-
-    return {
-        "message": "Notification created successfully",
-        "notification": {
-            "id": new_notification.id,
-            "title": new_notification.title,
-            "message": new_notification.message,
-            "type": new_notification.type,
-            "is_read": new_notification.is_read,
-            "created_at": new_notification.created_at,
-        },
-    }
 
 @app.post("/notifications")
 def create_notification(

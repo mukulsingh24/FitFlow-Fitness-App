@@ -20,19 +20,19 @@ class _BmiCalculatorScreenState extends State<BmiCalculatorScreen> {
   List<dynamic> bmiHistory = [];
   bool isLoadingHistory = true;
 
-  static const Color primary = Color(0xFF1DB954);
-  static const Color primaryDark = Color(0xFF128C3F);
-  static const Color scaffoldBg = Color(0xFFF6F8F6);
+  static const Color primary = Color(0xFF086651);
+  static const Color primaryDark = Color(0xFF124D40);
+  static const Color scaffoldBg = Color(0xFFF5F6F1);
   static const Color surface = Color(0xFFFFFFFF);
-  static const Color textDark = Color(0xFF16201C);
-  static const Color textMuted = Color(0xFF6B7570);
-  static const Color softMint = Color(0xFFE4F5E8);
-  static const Color border = Color(0xFFE7ECE8);
+  static const Color textDark = Color(0xFF112D28);
+  static const Color textMuted = Color(0xFF5C706A);
+  static const Color softMint = Color(0xFFE5EEE6);
+  static const Color border = Color(0xFFE1E7DF);
 
   static const Color underweightColor = Color(0xFF3B9FE0);
-  static const Color normalColor = Color(0xFF1DB954);
+  static const Color normalColor = Color(0xFF086651);
   static const Color overweightColor = Color(0xFFF5A524);
-  static const Color obeseColor = Color(0xFFEF6C6C);
+  static const Color obeseColor = Color(0xFFC64032);
 
   @override
   void dispose() {
@@ -323,19 +323,20 @@ class _BmiCalculatorScreenState extends State<BmiCalculatorScreen> {
                                     .showBMIUpdated();
                                 if (!mounted) return;
 
+                                if (!context.mounted) return;
                                 Navigator.pop(context);
 
                                 await loadBMIHistory();
 
-                                ScaffoldMessenger.of(context).showSnackBar(
+                                if (!mounted) return;
+                                ScaffoldMessenger.of(this.context).showSnackBar(
                                   const SnackBar(
                                     content: Text("BMI updated successfully"),
                                   ),
                                 );
                               } catch (e) {
                                 if (!mounted) return;
-
-                                ScaffoldMessenger.of(context).showSnackBar(
+                                ScaffoldMessenger.of(this.context).showSnackBar(
                                   SnackBar(content: Text(e.toString())),
                                 );
                               }
@@ -493,7 +494,7 @@ class _BmiCalculatorScreenState extends State<BmiCalculatorScreen> {
             child: Icon(
               Icons.monitor_weight_outlined,
               size: 90,
-              color: primary.withOpacity(0.14),
+              color: primary.withValues(alpha: 0.14),
             ),
           ),
           Column(
@@ -627,7 +628,7 @@ class _BmiCalculatorScreenState extends State<BmiCalculatorScreen> {
         ),
         filled: true,
         fillColor: scaffoldBg,
-        errorStyle: const TextStyle(color: Color(0xFFEF6C6C), fontSize: 11.5),
+        errorStyle: const TextStyle(color: Color(0xFFC64032), fontSize: 11.5),
         border: OutlineInputBorder(
           borderRadius: BorderRadius.circular(14),
           borderSide: BorderSide.none,
@@ -642,7 +643,7 @@ class _BmiCalculatorScreenState extends State<BmiCalculatorScreen> {
         ),
         errorBorder: OutlineInputBorder(
           borderRadius: BorderRadius.circular(14),
-          borderSide: const BorderSide(color: Color(0xFFEF6C6C)),
+          borderSide: const BorderSide(color: Color(0xFFC64032)),
         ),
       ),
       validator: (value) {
@@ -800,7 +801,7 @@ class _BmiCalculatorScreenState extends State<BmiCalculatorScreen> {
                   width: 45,
                   height: 45,
                   decoration: BoxDecoration(
-                    color: primary.withOpacity(0.1),
+                    color: primary.withValues(alpha: 0.1),
                     borderRadius: BorderRadius.circular(12),
                   ),
                   child: const Icon(
@@ -990,9 +991,9 @@ class BmiGuideRow extends StatelessWidget {
     this.isLast = false,
   });
 
-  static const Color textDark = Color(0xFF16201C);
-  static const Color textMuted = Color(0xFF6B7570);
-  static const Color softMint = Color(0xFFE4F5E8);
+  static const Color textDark = Color(0xFF112D28);
+  static const Color textMuted = Color(0xFF5C706A);
+  static const Color softMint = Color(0xFFE5EEE6);
 
   @override
   Widget build(BuildContext context) {

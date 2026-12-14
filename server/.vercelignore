@@ -1,0 +1,12 @@
+venv/
+.venv/
+.env*
+*.json
+!vercel.json
+__pycache__/
+*.pyc
+routers/
+build/
+test_*.py
+.git/
+*.log

@@ -1,3 +1,4 @@
+import '../v2/ui.dart';
 import 'package:flutter/material.dart';
 import 'package:firebase_auth/firebase_auth.dart';
 import 'login.dart';
@@ -51,7 +52,7 @@ class _RegisterScreenState extends State<RegisterScreen> {
       ScaffoldMessenger.of(context).showSnackBar(
         const SnackBar(
           content: Text("Account created successfully!"),
-          backgroundColor: Color(0xFF22C55E),
+          backgroundColor: Color(0xFF086651),
         ),
       );
 
@@ -137,9 +138,9 @@ class _RegisterScreenState extends State<RegisterScreen> {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      backgroundColor: const Color(0xFFF8FAFC),
+      backgroundColor: const Color(0xFFF5F6F1),
       appBar: AppBar(
-        backgroundColor: const Color(0xFFF8FAFC),
+        backgroundColor: const Color(0xFFF5F6F1),
         elevation: 0,
         leading: IconButton(
           onPressed: () {
@@ -148,50 +149,39 @@ class _RegisterScreenState extends State<RegisterScreen> {
               MaterialPageRoute(builder: (_) => const LoginScreen()),
             );
           },
-          icon: const Icon(Icons.arrow_back, color: Color(0xFF0F172A)),
+          icon: const Icon(Icons.arrow_back, color: Color(0xFF112D28)),
         ),
       ),
       body: SafeArea(
         child: SingleChildScrollView(
-          padding: const EdgeInsets.symmetric(horizontal: 24, vertical: 10),
+          padding: const EdgeInsets.symmetric(horizontal: 22, vertical: 20),
           child: Form(
             key: _formKey,
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.stretch,
               children: [
-                const Icon(
-                  Icons.fitness_center,
-                  color: Color(0xFF22C55E),
-                  size: 50,
-                ),
-
-                const SizedBox(height: 15),
-
-                const Text(
-                  "Create your account",
-                  textAlign: TextAlign.center,
-                  style: TextStyle(
-                    color: Color(0xFF0F172A),
-                    fontSize: 28,
-                    fontWeight: FontWeight.bold,
+                Align(alignment: Alignment.centerLeft, child: brand()),
+                gap(22),
+                ClipRRect(
+                  borderRadius: BorderRadius.circular(26),
+                  child: Image.asset(
+                    'assets/train.jpg',
+                    height: 154,
+                    fit: BoxFit.cover,
+                    alignment: const Alignment(0, .22),
                   ),
                 ),
-
-                const SizedBox(height: 8),
-
-                const Text(
-                  "Start tracking your fitness journey with FitFlow",
-                  textAlign: TextAlign.center,
-                  style: TextStyle(color: Color(0xFF64748B), fontSize: 14),
+                gap(22),
+                Text(
+                  'Create your account',
+                  style: type(30, ink, FontWeight.w800),
                 ),
-
-                const SizedBox(height: 30),
-
+                gap(20),
                 OutlinedButton(
                   style: OutlinedButton.styleFrom(
                     minimumSize: const Size(double.infinity, 55),
                     backgroundColor: Colors.white,
-                    side: const BorderSide(color: Color(0xFFCBD5E1)),
+                    side: const BorderSide(color: Color(0xFFCFDAD3)),
                     shape: RoundedRectangleBorder(
                       borderRadius: BorderRadius.circular(12),
                     ),
@@ -212,7 +202,7 @@ class _RegisterScreenState extends State<RegisterScreen> {
                       Text(
                         "Continue with Google",
                         style: TextStyle(
-                          color: Color(0xFF0F172A),
+                          color: Color(0xFF112D28),
                           fontSize: 16,
                           fontWeight: FontWeight.w600,
                         ),
@@ -225,7 +215,7 @@ class _RegisterScreenState extends State<RegisterScreen> {
 
                 Row(
                   children: [
-                    const Expanded(child: Divider(color: Color(0xFFCBD5E1))),
+                    const Expanded(child: Divider(color: Color(0xFFCFDAD3))),
                     Padding(
                       padding: const EdgeInsets.symmetric(horizontal: 15),
                       child: Text(
@@ -237,7 +227,7 @@ class _RegisterScreenState extends State<RegisterScreen> {
                         ),
                       ),
                     ),
-                    const Expanded(child: Divider(color: Color(0xFFCBD5E1))),
+                    const Expanded(child: Divider(color: Color(0xFFCFDAD3))),
                   ],
                 ),
 
@@ -296,7 +286,7 @@ class _RegisterScreenState extends State<RegisterScreen> {
                       hidePassword
                           ? Icons.visibility_off_outlined
                           : Icons.visibility_outlined,
-                      color: const Color(0xFF64748B),
+                      color: const Color(0xFF5C706A),
                     ),
                   ),
                   validator: (value) {
@@ -328,7 +318,7 @@ class _RegisterScreenState extends State<RegisterScreen> {
                       hideConfirmPassword
                           ? Icons.visibility_off_outlined
                           : Icons.visibility_outlined,
-                      color: const Color(0xFF64748B),
+                      color: const Color(0xFF5C706A),
                     ),
                   ),
                   validator: (value) {
@@ -350,7 +340,7 @@ class _RegisterScreenState extends State<RegisterScreen> {
                   height: 55,
                   child: ElevatedButton(
                     style: ElevatedButton.styleFrom(
-                      backgroundColor: const Color(0xFF0F172A),
+                      backgroundColor: const Color(0xFF112D28),
                       foregroundColor: Colors.white,
                       shape: RoundedRectangleBorder(
                         borderRadius: BorderRadius.circular(12),
@@ -374,7 +364,7 @@ class _RegisterScreenState extends State<RegisterScreen> {
                   children: [
                     const Text(
                       "Already have an account?",
-                      style: TextStyle(color: Color(0xFF64748B)),
+                      style: TextStyle(color: Color(0xFF5C706A)),
                     ),
                     TextButton(
                       onPressed: () {
@@ -388,7 +378,7 @@ class _RegisterScreenState extends State<RegisterScreen> {
                       child: const Text(
                         "Log in",
                         style: TextStyle(
-                          color: Color(0xFF2563EB),
+                          color: Color(0xFF086651),
                           fontWeight: FontWeight.w600,
                         ),
                       ),
@@ -416,7 +406,7 @@ class _RegisterScreenState extends State<RegisterScreen> {
       keyboardType: keyboardType,
       obscureText: obscureText,
       validator: validator,
-      style: const TextStyle(color: Color(0xFF0F172A), fontSize: 15),
+      style: const TextStyle(color: Color(0xFF112D28), fontSize: 15),
       decoration: InputDecoration(
         hintText: hint,
         hintStyle: const TextStyle(color: Color(0xFF94A3B8)),
@@ -429,11 +419,11 @@ class _RegisterScreenState extends State<RegisterScreen> {
         suffixIcon: suffixIcon,
         enabledBorder: OutlineInputBorder(
           borderRadius: BorderRadius.circular(12),
-          borderSide: const BorderSide(color: Color(0xFFCBD5E1)),
+          borderSide: const BorderSide(color: Color(0xFFCFDAD3)),
         ),
         focusedBorder: OutlineInputBorder(
           borderRadius: BorderRadius.circular(12),
-          borderSide: const BorderSide(color: Color(0xFF22C55E), width: 1.5),
+          borderSide: const BorderSide(color: Color(0xFF086651), width: 1.5),
         ),
         errorBorder: OutlineInputBorder(
           borderRadius: BorderRadius.circular(12),

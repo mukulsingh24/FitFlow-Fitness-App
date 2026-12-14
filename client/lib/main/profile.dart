@@ -1,7 +1,9 @@
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:firebase_auth/firebase_auth.dart';
 
 import '../auth/login.dart';
+import '../services/notification_service.dart';
 import 'personal_information.dart';
 import '../services/api_service.dart';
 import 'package:url_launcher/url_launcher.dart';
@@ -13,15 +15,15 @@ class ProfileScreen extends StatefulWidget {
 }
 
 class _ProfileScreenState extends State<ProfileScreen> {
-  static const Color primary = Color(0xFF1DB954);
-  // static const Color primaryDark = Color(0xFF128C3F);
-  static const Color scaffoldBg = Color(0xFFF6F8F6);
+  static const Color primary = Color(0xFF086651);
+  // static const Color primaryDark = Color(0xFF124D40);
+  static const Color scaffoldBg = Color(0xFFF5F6F1);
   static const Color surface = Color(0xFFFFFFFF);
-  static const Color textDark = Color(0xFF16201C);
-  static const Color textMuted = Color(0xFF6B7570);
-  static const Color softMint = Color(0xFFE4F5E8);
-  // static const Color border = Color(0xFFE7ECE8);
-  static const Color danger = Color(0xFFEF6C6C);
+  static const Color textDark = Color(0xFF112D28);
+  static const Color textMuted = Color(0xFF5C706A);
+  static const Color softMint = Color(0xFFE5EEE6);
+  // static const Color border = Color(0xFFE1E7DF);
+  static const Color danger = Color(0xFFC64032);
   bool _isLoading = true;
   String _name = "";
   String _email = "";
@@ -56,6 +58,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
   }
 
   Future<void> logout(BuildContext context) async {
+    await NotificationService.instance.waterReminder(null).catchError((_) {});
     await FirebaseAuth.instance.signOut();
 
     if (!context.mounted) return;
@@ -121,7 +124,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
     return Scaffold(
       backgroundColor: scaffoldBg,
       appBar: AppBar(
-        automaticallyImplyLeading: false,
+        automaticallyImplyLeading: true,
         backgroundColor: scaffoldBg,
         surfaceTintColor: Colors.transparent,
         elevation: 0,
@@ -278,6 +281,47 @@ class _ProfileScreenState extends State<ProfileScreen> {
 
                   const SizedBox(height: 16),
                   _ProfileOption(
+                    icon: Icons.info_outline,
+                    title: "FitFlow 2.0",
+                    subtitle: "Nutrition sources, AI models and licenses",
+                    onTap: () async {
+                      final notice = await rootBundle.loadString(
+                        'assets/NOTICE.txt',
+                      );
+                      if (!context.mounted) return;
+                      Navigator.push(
+                        context,
+                        MaterialPageRoute(
+                          builder: (_) => Scaffold(
+                            appBar: AppBar(
+                              title: const Text('Sources & licenses'),
+                            ),
+                            body: SafeArea(
+                              child: SingleChildScrollView(
+                                padding: const EdgeInsets.all(20),
+                                child: Column(
+                                  crossAxisAlignment: CrossAxisAlignment.start,
+                                  children: [
+                                    SelectableText(notice),
+                                    TextButton(
+                                      onPressed: () => showLicensePage(
+                                        context: context,
+                                        applicationName: "FitFlow",
+                                        applicationVersion: "2.0.0",
+                                      ),
+                                      child: const Text('Software licenses'),
+                                    ),
+                                  ],
+                                ),
+                              ),
+                            ),
+                          ),
+                        ),
+                      );
+                    },
+                  ),
+                  const SizedBox(height: 16),
+                  _ProfileOption(
                     icon: Icons.language_rounded,
                     title: "Visit FitFlow Website",
                     subtitle: "Open the official FitFlow website",
@@ -337,12 +381,12 @@ class _ProfileOption extends StatelessWidget {
     required this.onTap,
   });
 
-  static const Color primaryDark = Color(0xFF128C3F);
+  static const Color primaryDark = Color(0xFF124D40);
   static const Color surface = Color(0xFFFFFFFF);
-  static const Color textDark = Color(0xFF16201C);
-  static const Color textMuted = Color(0xFF6B7570);
-  static const Color softMint = Color(0xFFE4F5E8);
-  static const Color border = Color(0xFFE7ECE8);
+  static const Color textDark = Color(0xFF112D28);
+  static const Color textMuted = Color(0xFF5C706A);
+  static const Color softMint = Color(0xFFE5EEE6);
+  static const Color border = Color(0xFFE1E7DF);
 
   @override
   Widget build(BuildContext context) {

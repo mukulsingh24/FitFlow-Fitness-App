@@ -124,3 +124,8 @@ migrate_working_dir/
 server/.env
 server/venv/
 server/firebase-service-account.json
+# Vercel project links and local tokens
+.vercel/
+
+# Local sideload build
+/FitFlow-v2.apk

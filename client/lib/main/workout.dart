@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import '../v2/ui.dart' as ui;
 import '../services/api_service.dart';
 import 'package:table_calendar/table_calendar.dart';
 import '../services/notification_service.dart';
@@ -141,28 +142,38 @@ class WorkoutScreen extends StatefulWidget {
   final Map<String, dynamic>? workoutToEdit;
   final bool isEditing;
 
-  const WorkoutScreen({super.key, this.workoutToEdit, this.isEditing = false});
+  final List? history;
+  final VoidCallback? changed;
+  final VoidCallback? coach;
+  const WorkoutScreen({
+    super.key,
+    this.history,
+    this.changed,
+    this.coach,
+    this.workoutToEdit,
+    this.isEditing = false,
+  });
 
   @override
   State<WorkoutScreen> createState() => _WorkoutScreenState();
 }
 
 class _WorkoutScreenState extends State<WorkoutScreen> {
-  static const Color primary = Color(0xFF1DB954);
-  static const Color primaryDark = Color(0xFF128C3F);
-  static const Color scaffoldBg = Color(0xFFF6F8F6);
+  static const Color primary = Color(0xFF086651);
+  static const Color primaryDark = Color(0xFF124D40);
+  static const Color scaffoldBg = Color(0xFFF5F6F1);
   static const Color surface = Color(0xFFFFFFFF);
-  static const Color textDark = Color(0xFF16201C);
-  static const Color textMuted = Color(0xFF6B7570);
-  static const Color softMint = Color(0xFFE4F5E8);
-  static const Color border = Color(0xFFE7ECE8);
-  static const Color danger = Color(0xFFEF6C6C);
+  static const Color textDark = Color(0xFF112D28);
+  static const Color textMuted = Color(0xFF5C706A);
+  static const Color softMint = Color(0xFFE5EEE6);
+  static const Color border = Color(0xFFE1E7DF);
+  static const Color danger = Color(0xFFC64032);
 
   String selectedSplit = 'Push Pull Legs';
   String selectedWorkoutDay = 'Push';
   DateTime selectedDate = DateTime.now();
   DateTime focusedDay = DateTime.now();
-  CalendarFormat calendarFormat = CalendarFormat.month;
+  CalendarFormat calendarFormat = CalendarFormat.week;
 
   final List<WorkoutExercise> exercises = [];
   List<dynamic> workoutHistory = [];
@@ -170,9 +181,22 @@ class _WorkoutScreenState extends State<WorkoutScreen> {
   @override
   void initState() {
     super.initState();
-    _loadWorkoutHistory();
-    if (widget.isEditing && widget.workoutToEdit != null) {
+    if (widget.history == null) {
+      _loadWorkoutHistory();
+    } else {
+      workoutHistory = widget.history!;
+      isLoadingHistory = false;
+    }
+    if (widget.workoutToEdit != null) {
       _loadWorkoutForEditing();
+    }
+  }
+
+  @override
+  void didUpdateWidget(WorkoutScreen oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    if (widget.history != null && widget.history != oldWidget.history) {
+      workoutHistory = widget.history!;
     }
   }
 
@@ -183,6 +207,7 @@ class _WorkoutScreenState extends State<WorkoutScreen> {
     selectedWorkoutDay = workout['workout_day'];
     selectedDate = DateTime.parse(workout['workout_date']);
 
+    focusedDay = selectedDate;
     exercises.clear();
 
     final exerciseList = workout['exercises'] as List;
@@ -198,7 +223,7 @@ class _WorkoutScreenState extends State<WorkoutScreen> {
           sets: sets.length,
           reps: sets.first['reps'],
           workingWeight: (sets.first['weight'] as num?)?.toDouble() ?? 0,
-          isCustom: false,
+          isCustom: !availableExercises.contains(exercise['name']),
         ),
       );
     }
@@ -432,6 +457,7 @@ class _WorkoutScreenState extends State<WorkoutScreen> {
 
                           if (updated == true) {
                             await _loadWorkoutHistory();
+                            widget.changed?.call();
                           }
                         } else if (value == 'delete') {
                           final confirm = await showDialog<bool>(
@@ -466,8 +492,10 @@ class _WorkoutScreenState extends State<WorkoutScreen> {
                           if (confirm == true) {
                             try {
                               await ApiService.deleteWorkout(workout['id']);
+                              widget.changed?.call();
                               await NotificationService.instance
-                                  .showWorkoutDeleted();
+                                  .showWorkoutDeleted()
+                                  .catchError((_) {});
                               await _loadWorkoutHistory();
 
                               if (!mounted) return;
@@ -920,11 +948,13 @@ class _WorkoutScreenState extends State<WorkoutScreen> {
     _showAddExerciseSheet(context, exercise: exercises[index], index: index);
   }
 
+  bool saving = false;
   Future<void> _finishWorkout() async {
-    if (exercises.isEmpty) {
+    if (saving || exercises.isEmpty) {
       return;
     }
 
+    setState(() => saving = true);
     try {
       final workoutExercises = exercises.map((exercise) {
         return {
@@ -943,7 +973,9 @@ class _WorkoutScreenState extends State<WorkoutScreen> {
           workoutDate: selectedDate,
           exercises: workoutExercises,
         );
-        await NotificationService.instance.showWorkoutUpdated();
+        await NotificationService.instance.showWorkoutUpdated().catchError(
+          (_) {},
+        );
         if (!mounted) return;
 
         ScaffoldMessenger.of(context).showSnackBar(
@@ -955,14 +987,17 @@ class _WorkoutScreenState extends State<WorkoutScreen> {
 
         Navigator.pop(context, true);
       } else {
-        final result = await ApiService.saveWorkout(
+        await ApiService.saveWorkout(
           split: selectedSplit,
           workoutDay: selectedWorkoutDay,
           workoutDate: selectedDate,
           exercises: workoutExercises,
         );
-        await NotificationService.instance.showWorkoutSaved();
-        debugPrint('WORKOUT SAVED: $result');
+        widget.changed?.call();
+        await NotificationService.instance.showWorkoutSaved().catchError(
+          (_) {},
+        );
+
         await _loadWorkoutHistory();
         if (!mounted) return;
         setState(() {
@@ -986,6 +1021,8 @@ class _WorkoutScreenState extends State<WorkoutScreen> {
           backgroundColor: danger,
         ),
       );
+    } finally {
+      if (mounted) setState(() => saving = false);
     }
   }
 
@@ -1026,9 +1063,11 @@ class _WorkoutScreenState extends State<WorkoutScreen> {
           const SizedBox(height: 18),
 
           DropdownButtonFormField<String>(
+            isExpanded: true,
             initialValue: selectedSplit,
             dropdownColor: surface,
             style: const TextStyle(
+              fontFamily: "Manrope",
               color: textDark,
               fontSize: 14.5,
               fontWeight: FontWeight.w600,
@@ -1072,10 +1111,12 @@ class _WorkoutScreenState extends State<WorkoutScreen> {
           const SizedBox(height: 14),
 
           DropdownButtonFormField<String>(
+            isExpanded: true,
             key: ValueKey(selectedSplit),
             initialValue: selectedWorkoutDay,
             dropdownColor: surface,
             style: const TextStyle(
+              fontFamily: "Manrope",
               color: textDark,
               fontSize: 14.5,
               fontWeight: FontWeight.w600,
@@ -1125,50 +1166,29 @@ class _WorkoutScreenState extends State<WorkoutScreen> {
     return Scaffold(
       backgroundColor: scaffoldBg,
       appBar: AppBar(
-        automaticallyImplyLeading: false,
-        backgroundColor: scaffoldBg,
-        elevation: 0,
-        title: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            Text(
-              "Workout",
-              style: TextStyle(
-                color: textDark,
-                fontSize: 21,
-                fontWeight: FontWeight.w800,
-              ),
-            ),
-            Row(
-              children: [
-                const Expanded(
-                  child: Text(
-                    "Track every set and every rep",
-                    style: TextStyle(color: textMuted, fontSize: 12),
-                  ),
-                ),
-                Container(
-                  padding: const EdgeInsets.symmetric(
-                    horizontal: 8,
-                    vertical: 3,
-                  ),
-                  decoration: BoxDecoration(
-                    color: softMint,
-                    borderRadius: BorderRadius.circular(20),
-                  ),
-                  child: Text(
-                    "🔥 $currentStreak",
-                    style: const TextStyle(
-                      color: primaryDark,
-                      fontWeight: FontWeight.bold,
-                      fontSize: 20,
-                    ),
-                  ),
-                ),
-              ],
-            ),
-          ],
+        automaticallyImplyLeading: widget.workoutToEdit != null,
+        title: Text(
+          widget.isEditing
+              ? 'Edit workout'
+              : widget.workoutToEdit != null
+              ? 'Workout plan'
+              : 'Training',
+          style: ui.type(
+            widget.workoutToEdit != null ? 23 : 30,
+            ui.ink,
+            FontWeight.w800,
+          ),
         ),
+        actions: [
+          Padding(
+            padding: const EdgeInsets.only(right: 18),
+            child: Chip(
+              avatar: const Icon(Icons.bolt_rounded, size: 18),
+              backgroundColor: ui.lime,
+              label: Text('$currentStreak days'),
+            ),
+          ),
+        ],
       ),
       body: SafeArea(
         child: SingleChildScrollView(
@@ -1177,6 +1197,15 @@ class _WorkoutScreenState extends State<WorkoutScreen> {
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
+              if (widget.coach != null) ...[
+                ui.heroImage(
+                  'FitFlow coach',
+                  'Plan my session',
+                  'train',
+                  widget.coach!,
+                ),
+                ui.gap(),
+              ],
               _buildWorkoutCalendar(),
               const SizedBox(height: 20),
               _buildTrainingSelector(),
@@ -1284,7 +1313,9 @@ class _WorkoutScreenState extends State<WorkoutScreen> {
                   width: double.infinity,
                   height: 56,
                   child: ElevatedButton.icon(
-                    onPressed: exercises.isEmpty ? null : _finishWorkout,
+                    onPressed: saving || exercises.isEmpty
+                        ? null
+                        : _finishWorkout,
                     style: ElevatedButton.styleFrom(
                       backgroundColor: primaryDark,
                       foregroundColor: Colors.white,
@@ -1327,11 +1358,32 @@ class _WorkoutScreenState extends State<WorkoutScreen> {
       ),
       child: Column(
         children: [
+          Row(
+            children: [
+              ui.label("Calendar"),
+              const Spacer(),
+              TextButton(
+                onPressed: () => setState(
+                  () => calendarFormat = calendarFormat == CalendarFormat.week
+                      ? CalendarFormat.month
+                      : CalendarFormat.week,
+                ),
+                child: Text(
+                  calendarFormat == CalendarFormat.week
+                      ? 'Show month'
+                      : 'Show week',
+                ),
+              ),
+            ],
+          ),
           TableCalendar(
+            startingDayOfWeek: StartingDayOfWeek.monday,
             firstDay: DateTime.utc(2020, 1, 1),
             lastDay: DateTime.utc(2035, 12, 31),
             focusedDay: focusedDay,
             calendarFormat: calendarFormat,
+            onFormatChanged: (v) => setState(() => calendarFormat = v),
+            onPageChanged: (d) => focusedDay = d,
             selectedDayPredicate: (day) {
               return isSameDay(selectedDate, day);
             },
@@ -1361,13 +1413,14 @@ class _WorkoutScreenState extends State<WorkoutScreen> {
                   left: 0,
                   right: 0,
                   child: Center(
-                    child: Text('🔥', style: TextStyle(fontSize: 12)),
+                    child: Icon(Icons.circle, size: 6, color: ui.peach),
                   ),
                 );
               },
             ),
             headerStyle: const HeaderStyle(
               formatButtonVisible: false,
+
               titleCentered: true,
               headerPadding: EdgeInsets.only(bottom: 12),
               titleTextStyle: TextStyle(
@@ -1446,7 +1499,7 @@ class _WorkoutScreenState extends State<WorkoutScreen> {
                 style: TextStyle(color: textMuted, fontSize: 11.5),
               ),
               const SizedBox(width: 18),
-              const Text('🔥', style: TextStyle(fontSize: 11)),
+              const Icon(Icons.circle, color: ui.peach, size: 6),
               const SizedBox(width: 6),
               const Text(
                 "Workout logged",
@@ -1672,13 +1725,13 @@ class _AddExerciseSheet extends StatefulWidget {
 }
 
 class _AddExerciseSheetState extends State<_AddExerciseSheet> {
-  static const Color primary = Color(0xFF1DB954);
-  static const Color primaryDark = Color(0xFF128C3F);
-  static const Color scaffoldBg = Color(0xFFF6F8F6);
+  static const Color primary = Color(0xFF086651);
+  static const Color primaryDark = Color(0xFF124D40);
+  static const Color scaffoldBg = Color(0xFFF5F6F1);
   static const Color surface = Color(0xFFFFFFFF);
-  static const Color textDark = Color(0xFF16201C);
-  static const Color textMuted = Color(0xFF6B7570);
-  static const Color border = Color(0xFFE7ECE8);
+  static const Color textDark = Color(0xFF112D28);
+  static const Color textMuted = Color(0xFF5C706A);
+  static const Color border = Color(0xFFE1E7DF);
 
   final _formKey = GlobalKey<FormState>();
 
@@ -2065,7 +2118,7 @@ class _AddExerciseSheetState extends State<_AddExerciseSheet> {
         ),
         errorBorder: OutlineInputBorder(
           borderRadius: BorderRadius.circular(14),
-          borderSide: const BorderSide(color: Color(0xFFEF6C6C)),
+          borderSide: const BorderSide(color: Color(0xFFC64032)),
         ),
       ),
       validator: validator,
@@ -2084,11 +2137,11 @@ class _WorkoutStat extends StatelessWidget {
     required this.title,
   });
 
-  static const Color primaryDark = Color(0xFF128C3F);
+  static const Color primaryDark = Color(0xFF124D40);
   static const Color surface = Color(0xFFFFFFFF);
-  static const Color textDark = Color(0xFF16201C);
-  static const Color textMuted = Color(0xFF6B7570);
-  static const Color border = Color(0xFFE7ECE8);
+  static const Color textDark = Color(0xFF112D28);
+  static const Color textMuted = Color(0xFF5C706A);
+  static const Color border = Color(0xFFE1E7DF);
 
   @override
   Widget build(BuildContext context) {

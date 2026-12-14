@@ -86,7 +86,7 @@ FitFlow is a full-stack **AI-powered Gym & Fitness Tracking Application** built 
 - Firebase Authentication
 
 ## Backend Deployment
-- Render
+- Vercel (FastAPI, Mumbai)
 
 ---
 
@@ -163,27 +163,44 @@ FitFlow
 
 ---
 
-# 🛣️ Roadmap (Upcoming Features)
+# FitFlow 2.0
 
-### 🤖 AI Features
-- AI Fitness Chatbot
-- Personalized Workout Recommendations
-- AI Diet Suggestions
+Today shows calories, protein, water and training days. Use the avatar for Profile and the bell for notifications. Health tools remain under Today. Train retains the split editor, calendar and workout history. Meals and Progress use a dated journal. Coach opens editable drafts.
 
-### 📈 Progress Tracking
-- Personal Record (PR) Tracker
-- One Rep Max (1RM) Calculator
-- Monthly Analytics
-- Advanced Progress Charts
-- Body Measurements Tracking
+## Coach and food recognition
 
-### 🍎 Nutrition
-- Daily Meal Planner
-- Macro Tracker
-- Protein Tracker
-- Food Database
-- Barcode Scanner
-- Water Goal Reminder
+- The on-device [MiniLM encoder](https://huggingface.co/Arm/minilm-l6-v2-int8-litert) routes English messages to FitFlow actions. The app uses training history, goals, food preferences and meal totals to compose suggestions. It supports defined fitness tasks and cannot answer arbitrary questions. Chat text stays in memory.
+- [Google AIY Food](https://www.kaggle.com/models/google/aiy/tfLite/vision-classifier-food-v1/1) identifies candidate dishes on-device. Centre one dish at a time. Select the closest catalog entry and check portion size. The model does not weigh ingredients or separate a mixed plate. Correct unmatched dishes with search or custom entry.
+- Meals includes 5,203 entries, including [Katori home servings](https://getkatori.com/data), [USDA FNDDS](https://fdc.nal.usda.gov/download-datasets/) and selected Indian menu items from KFC, McDonald’s, Pizza Hut and Burger King. Barcode numbers go to [Open Food Facts](https://world.openfoodfacts.org/data). Nutrition values are estimates. See [data credits and licenses](client/assets/NOTICE.txt).
+- Planned meals do not count toward intake until marked eaten. The calorie calculator supplies the initial energy target when available. Other default targets are editable examples. The water reminder is a daily local check-in, subject to notification permissions and battery scheduling.
+- Progress reports monthly workout volume (load × reps summed over sets), reps, best loads, weight, calories, protein and six measurements. The heaviest set per exercise wins a PR, with reps as the tie-breaker. The Epley calculator accepts 1–10 reps and returns the actual load for a single rep.
+
+## Running the API
+
+V2 runs on [Vercel](https://fitflow-api-v2.vercel.app/ready) with the existing Supabase Postgres database. V1 clients can still use their original Render URL. Only the Python service is deployed to Vercel.
+
+- Set the project root to `server` with the FastAPI preset and Python 3.12. Keep `DATABASE_URL` (Supabase pooler) and `FIREBASE_PROJECT_ID` in production environment variables. The API verifies Firebase tokens against Google’s signing certificates. No service-account private key is needed on Vercel.
+- For local development, install `requirements.txt` and use `server/.env` for the same variables. From `server`, run `uvicorn main:app --reload`. Use a development database. Never check in credentials.
+- On a new database, start the app once locally with the database owner role to create tables before deploying. Vercel skips startup schema changes. The additive `fitflow_journal` table has row-level security enabled on Postgres. The API uses an owner connection and filters every query by verified user ID.
+- To redeploy from the server directory, link to the existing `fitflow-api-v2` project using `vercel link --project fitflow-api-v2`, then run `vercel deploy --prod`. Check `/ready` for database connectivity and `/openapi.json` for endpoint versions. `/health` checks the API process only.
+
+Firebase-verified users can sync only their own rows through `POST /v2/sync`. Each row has a client-generated key and a microsecond revision. A newer revision wins, including deletions. Device clocks affect conflicts. Verify version 2.0.0 and the sync path at `/openapi.json` after deployment. Run `python -m unittest -v test_journal` inside `server` for isolated SQLite tests.
+
+Meals, goals and measurements persist in account-scoped app preferences and retry sync on write, launch, resume and refresh. Until sync succeeds, uninstalling or clearing app data can lose these entries. Existing workout and health endpoints still require connectivity.
+
+## Building the Android app
+
+Use Flutter with Dart 3.11 or later and the matching Firebase configuration in `client/lib/firebase_options.dart` and `client/android/app/google-services.json`. Run the following in `client`.
+
+```powershell
+flutter pub get
+flutter analyze
+flutter test
+flutter test integration_test/models_test.dart -d <android-device>
+./tool/build-android.ps1
+```
+
+The default API is [FitFlow on Vercel](https://fitflow-api-v2.vercel.app/ready). Override it with `--dart-define=FITFLOW_API=https://your-api-host`. The build script packages the release without the development-only Android integration test plugin and checks the 200 MB limit. It copies `build/app/outputs/flutter-apk/app-release.apk` to `FitFlow-v2.apk` at the repository root. The project uses the existing debug signing key for sideload testing. Configure a private release keystore and matching Firebase certificate fingerprints before store distribution. The root `fitflow.apk` is the archived V1 build.
 
 ---
 

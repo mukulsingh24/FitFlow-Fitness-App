@@ -1,0 +1,33 @@
+FitFlow 2 • Sources and licenses
+
+Food image recognition uses Google AIY Food V1 (MobileNet, TensorFlow Lite), version 1.
+https://www.kaggle.com/models/google/aiy/tfLite/vision-classifier-food-v1/1
+English labels were extracted in the model’s original order.
+
+Flow coach uses Arm’s INT8 LiteRT conversion of all-MiniLM-L6-v2 with the sentence-transformers WordPiece vocabulary.
+https://huggingface.co/Arm/minilm-l6-v2-int8-litert
+https://huggingface.co/sentence-transformers/all-MiniLM-L6-v2
+Both models are distributed under Apache 2.0. See LICENSE-aiy.txt.
+
+Manrope is distributed under the SIL Open Font License. See OFL.txt.
+https://github.com/google/fonts/tree/main/ofl/manrope
+
+Training and meal photographs courtesy of Unsplash, used under the Unsplash license.
+https://images.unsplash.com/photo-1538805060514-97d9cc17730c
+https://images.unsplash.com/photo-1512621776951-a57141f2eefd
+https://unsplash.com/license
+
+Nutrition values are estimates per stated serving. Compare packaged foods to the current label.
+• The 63 Indian recipes are from Katori, Indian Food Nutrition Dataset, using USDA FoodData Central. Home-style servings were converted from CSV to JSON.
+https://getkatori.com/data
+https://creativecommons.org/licenses/by/4.0/
+• USDA entries use FNDDS 2021–2023 food and nutrient tables from FoodData Central. Values are per 100 g. Unspecified variants and some specialty foods were excluded. Basics are rounded reference portions.
+https://fdc.nal.usda.gov/download-datasets/
+• Menu selections use India serving data. Values can vary with outlet, region and recipe. Names identify the products and do not indicate an endorsement.
+https://mcdindia.com/wp-content/uploads/2025/12/product-nutritional-information-bookletpdf.pdf
+https://d1rgpf387mknul.cloudfront.net/1784611238pdfNI21Jul26pdf
+https://www.pizzahut.co.in/order/pdfs/in/nutritionals.6875af05163a32efc1bd637ee7bdfab4.pdf
+https://proteinpermeal.com/chains/kfc-india
+• Barcode lookups use Open Food Facts, licensed under the Open Database License (ODbL). Only scanned or entered product codes are sent. Product data is user-contributed.
+https://world.openfoodfacts.org/data
+https://opendatacommons.org/licenses/odbl/1-0/

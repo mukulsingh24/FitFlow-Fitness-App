@@ -42,7 +42,7 @@ class _ForgotPasswordScreenState extends State<ForgotPasswordScreen> {
     ScaffoldMessenger.of(context).showSnackBar(
       const SnackBar(
         content: Text("Password reset link sent! Check your inbox."),
-        backgroundColor: Color(0xFF22C55E),
+        backgroundColor: Color(0xFF086651),
       ),
     );
   }
@@ -50,16 +50,16 @@ class _ForgotPasswordScreenState extends State<ForgotPasswordScreen> {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      backgroundColor: const Color(0xFFF8FAFC),
+      backgroundColor: const Color(0xFFF5F6F1),
 
       appBar: AppBar(
-        backgroundColor: const Color(0xFFF8FAFC),
+        backgroundColor: const Color(0xFFF5F6F1),
         elevation: 0,
         leading: IconButton(
           onPressed: () {
             Navigator.pop(context);
           },
-          icon: const Icon(Icons.arrow_back, color: Color(0xFF0F172A)),
+          icon: const Icon(Icons.arrow_back, color: Color(0xFF112D28)),
         ),
       ),
 
@@ -77,14 +77,14 @@ class _ForgotPasswordScreenState extends State<ForgotPasswordScreen> {
                   width: 80,
                   height: 80,
                   decoration: BoxDecoration(
-                    color: const Color(0xFF22C55E).withOpacity(0.12),
+                    color: const Color(0xFF086651).withValues(alpha: 0.12),
                     shape: BoxShape.circle,
                   ),
                   child: Icon(
                     isSent
                         ? Icons.check_circle_outline
                         : Icons.lock_reset_rounded,
-                    color: const Color(0xFF22C55E),
+                    color: const Color(0xFF086651),
                     size: 45,
                   ),
                 ),
@@ -95,7 +95,7 @@ class _ForgotPasswordScreenState extends State<ForgotPasswordScreen> {
                   isSent ? "Check Your Email" : "Forgot Password?",
                   textAlign: TextAlign.center,
                   style: const TextStyle(
-                    color: Color(0xFF0F172A),
+                    color: Color(0xFF112D28),
                     fontSize: 30,
                     fontWeight: FontWeight.bold,
                   ),
@@ -109,7 +109,7 @@ class _ForgotPasswordScreenState extends State<ForgotPasswordScreen> {
                       : "Don't worry! Enter your registered email address and we'll send you instructions to reset your password.",
                   textAlign: TextAlign.center,
                   style: const TextStyle(
-                    color: Color(0xFF64748B),
+                    color: Color(0xFF5C706A),
                     fontSize: 14,
                     height: 1.6,
                   ),
@@ -120,12 +120,12 @@ class _ForgotPasswordScreenState extends State<ForgotPasswordScreen> {
                 TextFormField(
                   controller: emailController,
                   keyboardType: TextInputType.emailAddress,
-                  style: const TextStyle(color: Color(0xFF0F172A)),
+                  style: const TextStyle(color: Color(0xFF112D28)),
                   decoration: _inputDecoration(
                     hint: "Email address",
                     prefixIcon: const Icon(
                       Icons.email_outlined,
-                      color: Color(0xFF64748B),
+                      color: Color(0xFF5C706A),
                     ),
                   ),
                   validator: (value) {
@@ -149,7 +149,7 @@ class _ForgotPasswordScreenState extends State<ForgotPasswordScreen> {
                   height: 55,
                   child: ElevatedButton(
                     style: ElevatedButton.styleFrom(
-                      backgroundColor: const Color(0xFF0F172A),
+                      backgroundColor: const Color(0xFF112D28),
                       foregroundColor: Colors.white,
                       shape: RoundedRectangleBorder(
                         borderRadius: BorderRadius.circular(12),
@@ -182,7 +182,7 @@ class _ForgotPasswordScreenState extends State<ForgotPasswordScreen> {
                   children: [
                     const Text(
                       "Remember your password?",
-                      style: TextStyle(color: Color(0xFF64748B)),
+                      style: TextStyle(color: Color(0xFF5C706A)),
                     ),
                     TextButton(
                       onPressed: () {
@@ -196,7 +196,7 @@ class _ForgotPasswordScreenState extends State<ForgotPasswordScreen> {
                       child: const Text(
                         "Log in",
                         style: TextStyle(
-                          color: Color(0xFF2563EB),
+                          color: Color(0xFF086651),
                           fontWeight: FontWeight.w600,
                         ),
                       ),
@@ -208,7 +208,7 @@ class _ForgotPasswordScreenState extends State<ForgotPasswordScreen> {
 
                 const Row(
                   children: [
-                    Expanded(child: Divider(color: Color(0xFFCBD5E1))),
+                    Expanded(child: Divider(color: Color(0xFFCFDAD3))),
                     Padding(
                       padding: EdgeInsets.symmetric(horizontal: 15),
                       child: Text(
@@ -221,7 +221,7 @@ class _ForgotPasswordScreenState extends State<ForgotPasswordScreen> {
                         ),
                       ),
                     ),
-                    Expanded(child: Divider(color: Color(0xFFCBD5E1))),
+                    Expanded(child: Divider(color: Color(0xFFCFDAD3))),
                   ],
                 ),
 
@@ -232,14 +232,14 @@ class _ForgotPasswordScreenState extends State<ForgotPasswordScreen> {
                   children: [
                     Icon(
                       Icons.fitness_center,
-                      color: Color(0xFF22C55E),
+                      color: Color(0xFF086651),
                       size: 22,
                     ),
                     SizedBox(width: 8),
                     Text(
                       "Build Strength. Track Progress.",
                       style: TextStyle(
-                        color: Color(0xFF64748B),
+                        color: Color(0xFF5C706A),
                         fontSize: 13,
                         fontWeight: FontWeight.w500,
                       ),
@@ -264,11 +264,11 @@ class _ForgotPasswordScreenState extends State<ForgotPasswordScreen> {
       contentPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 18),
       enabledBorder: OutlineInputBorder(
         borderRadius: BorderRadius.circular(12),
-        borderSide: const BorderSide(color: Color(0xFFCBD5E1)),
+        borderSide: const BorderSide(color: Color(0xFFCFDAD3)),
       ),
       focusedBorder: OutlineInputBorder(
         borderRadius: BorderRadius.circular(12),
-        borderSide: const BorderSide(color: Color(0xFF22C55E), width: 1.5),
+        borderSide: const BorderSide(color: Color(0xFF086651), width: 1.5),
       ),
       errorBorder: OutlineInputBorder(
         borderRadius: BorderRadius.circular(12),

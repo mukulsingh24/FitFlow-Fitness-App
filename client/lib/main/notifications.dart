@@ -28,14 +28,14 @@ class NotificationsScreen extends StatefulWidget {
 }
 
 class _NotificationsScreenState extends State<NotificationsScreen> {
-  static const Color primary = Color(0xFF1DB954);
-  static const Color primaryDark = Color(0xFF128C3F);
-  static const Color scaffoldBg = Color(0xFFF6F8F6);
+  static const Color primary = Color(0xFF086651);
+  static const Color primaryDark = Color(0xFF124D40);
+  static const Color scaffoldBg = Color(0xFFF5F6F1);
   static const Color surface = Color(0xFFFFFFFF);
-  static const Color textDark = Color(0xFF16201C);
-  static const Color textMuted = Color(0xFF6B7570);
-  static const Color softMint = Color(0xFFE4F5E8);
-  static const Color border = Color(0xFFE7ECE8);
+  static const Color textDark = Color(0xFF112D28);
+  static const Color textMuted = Color(0xFF5C706A);
+  static const Color softMint = Color(0xFFE5EEE6);
+  static const Color border = Color(0xFFE1E7DF);
 
   bool isLoading = true;
   List<NotificationItem> notifications = [];
@@ -123,7 +123,13 @@ class _NotificationsScreenState extends State<NotificationsScreen> {
   }
 
   Future<void> markAllAsRead() async {
-    await ApiService.markAllNotificationsRead();
+    try {
+      await ApiService.markAllNotificationsRead();
+    } catch (_) {
+      _showError();
+      return;
+    }
+    if (!mounted) return;
 
     for (final n in notifications) {
       n.isRead = true;
@@ -132,12 +138,24 @@ class _NotificationsScreenState extends State<NotificationsScreen> {
     setState(() {});
   }
 
-  Future<void> deleteNotification(int index) async {
-    await ApiService.deleteNotification(notifications[index].id);
+  void _showError() {
+    if (mounted) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(
+          content: Text('Unable to update notifications. Try again.'),
+        ),
+      );
+    }
+  }
 
-    notifications.removeAt(index);
-
-    setState(() {});
+  Future<bool> deleteNotification(int id) async {
+    try {
+      await ApiService.deleteNotification(id);
+      return true;
+    } catch (_) {
+      _showError();
+      return false;
+    }
   }
 
   @override
@@ -218,14 +236,14 @@ class _NotificationsScreenState extends State<NotificationsScreen> {
                   return Dismissible(
                     key: ValueKey(notification.id),
                     direction: DismissDirection.endToStart,
-                    onDismissed: (_) async {
-                      await deleteNotification(index);
-                    },
+                    confirmDismiss: (_) => deleteNotification(notification.id),
+                    onDismissed: (_) =>
+                        setState(() => notifications.remove(notification)),
                     background: Container(
                       alignment: Alignment.centerRight,
                       padding: const EdgeInsets.only(right: 25),
                       decoration: BoxDecoration(
-                        color: const Color(0xFFEF6C6C),
+                        color: const Color(0xFFC64032),
                         borderRadius: BorderRadius.circular(16),
                       ),
                       child: const Icon(
@@ -235,7 +253,15 @@ class _NotificationsScreenState extends State<NotificationsScreen> {
                     ),
                     child: InkWell(
                       onTap: () async {
-                        await ApiService.markNotificationRead(notification.id);
+                        try {
+                          await ApiService.markNotificationRead(
+                            notification.id,
+                          );
+                        } catch (_) {
+                          _showError();
+                          return;
+                        }
+                        if (!mounted) return;
 
                         setState(() {
                           notification.isRead = true;
@@ -250,7 +276,7 @@ class _NotificationsScreenState extends State<NotificationsScreen> {
                           border: Border.all(
                             color: notification.isRead
                                 ? border
-                                : primary.withOpacity(0.35),
+                                : primary.withValues(alpha: 0.35),
                           ),
                         ),
                         child: Row(

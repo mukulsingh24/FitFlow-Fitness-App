@@ -8,7 +8,10 @@ import 'package:http/http.dart' as http;
 import 'package:intl/intl.dart';
 
 class ApiService {
-  static const String baseUrl = 'https://fitflow-fitness-app.onrender.com';
+  static const String baseUrl = String.fromEnvironment(
+    'FITFLOW_API',
+    defaultValue: 'https://fitflow-api-v2.vercel.app',
+  );
 
   static Future<Map<String, dynamic>> saveBMI({
     required double weight,
@@ -372,7 +375,6 @@ class ApiService {
       );
 
       debugPrint('GET PROFILE STATUS: ${response.statusCode}');
-      debugPrint('GET PROFILE BODY: ${response.body}');
 
       if (response.statusCode == 200) {
         return jsonDecode(response.body) as Map<String, dynamic>;
@@ -421,7 +423,6 @@ class ApiService {
       );
 
       debugPrint('UPDATE PROFILE STATUS: ${response.statusCode}');
-      debugPrint('UPDATE PROFILE BODY: ${response.body}');
 
       if (response.statusCode == 200) {
         return jsonDecode(response.body);
@@ -596,7 +597,20 @@ class ApiService {
     );
 
     if (response.statusCode == 200) {
-      return jsonDecode(response.body) as List<dynamic>;
+      // V1 stores naive UTC timestamps. Bucket drinks by the phone's day.
+      final entries = jsonDecode(response.body) as List<dynamic>;
+      for (final entry in entries) {
+        final stamp = entry['created_at'] as String?;
+        if (stamp == null) continue;
+        final dt = DateTime.tryParse(stamp);
+        if (dt == null) continue;
+        final local = dt.isUtc
+            ? dt.toLocal()
+            : DateTime.parse('${stamp}Z').toLocal();
+        entry['logged_at'] = DateFormat('yyyy-MM-dd').format(local);
+        entry['created_at'] = local.toIso8601String();
+      }
+      return entries;
     }
 
     throw Exception(response.body);

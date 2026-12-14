@@ -1,168 +1,188 @@
+import 'package:firebase_auth/firebase_auth.dart';
 import 'package:flutter/material.dart';
-
-import 'dashboard.dart';
-import 'health.dart';
-import 'workout.dart';
-import 'profile.dart';
 import 'package:flutter/services.dart';
+import '../services/notification_service.dart';
+import '../v2/coach.dart';
+import '../v2/journal.dart';
+import '../v2/meals.dart';
+import '../v2/progress.dart';
+import '../v2/today.dart';
+import '../v2/ui.dart';
+import 'workout.dart';
 
 class MainNavigationScreen extends StatefulWidget {
   const MainNavigationScreen({super.key});
-
   @override
   State<MainNavigationScreen> createState() => _MainNavigationScreenState();
 }
 
-class _MainNavigationScreenState extends State<MainNavigationScreen> {
-  int _currentIndex = 0;
+class _MainNavigationScreenState extends State<MainNavigationScreen>
+    with WidgetsBindingObserver {
+  late final Journal j;
+  DateTime? lastBack;
+  int index = 0;
+  bool failed = false;
+  final visited = {0};
+  @override
+  void initState() {
+    super.initState();
+    WidgetsBinding.instance.addObserver(this);
+    final user = FirebaseAuth.instance.currentUser!;
+    j = Journal(user.uid)..name = user.displayName ?? '';
+    start();
+  }
 
-  int _dashboardRefreshKey = 0;
-  int _healthRefreshKey = 0;
-  DateTime? _lastBackPressed;
+  Future<void> start() async {
+    try {
+      await j.init();
+      if (mounted && j.reminderHour != null) {
+        await NotificationService.instance
+            .waterReminder(j.reminderHour)
+            .catchError((_) {});
+      }
+    } catch (_) {
+      if (mounted) setState(() => failed = true);
+    }
+  }
 
-  static const Color primaryDark = Color(0xFF128C3F);
-  static const Color scaffoldBg = Color(0xFFF6F8F6);
-  static const Color surface = Color(0xFFFFFFFF);
-  static const Color textMuted = Color(0xFF6B7570);
-  static const Color softMint = Color(0xFFE4F5E8);
+  @override
+  void dispose() {
+    WidgetsBinding.instance.removeObserver(this);
+    j.dispose();
+    super.dispose();
+  }
 
-  void _onDestinationSelected(int index) {
+  @override
+  void didChangeAppLifecycleState(AppLifecycleState state) {
+    if (state == AppLifecycleState.resumed && j.ready) j.refresh();
+  }
+
+  void go(int i) {
+    if (!mounted) return;
     setState(() {
-      if (index == 0) {
-        _dashboardRefreshKey++;
-      }
-
-      if (index == 1) {
-        _healthRefreshKey++;
-      }
-
-      _currentIndex = index;
+      index = i;
+      visited.add(i);
     });
   }
 
   @override
-  Widget build(BuildContext context) {
-    final List<Widget> screens = [
-      DashboardScreen(key: ValueKey('dashboard_$_dashboardRefreshKey')),
-      HealthScreen(key: ValueKey('health_$_healthRefreshKey')),
-      const WorkoutScreen(),
-      const ProfileScreen(),
-    ];
-
-    return PopScope(
-      canPop: false,
-      onPopInvokedWithResult: (didPop, result) {
-        if (didPop) return;
-        if (_currentIndex != 0) {
-          setState(() {
-            _currentIndex = 0;
-          });
-          return;
-        }
-        final now = DateTime.now();
-
-        if (_lastBackPressed == null ||
-            now.difference(_lastBackPressed!) > const Duration(seconds: 2)) {
-          _lastBackPressed = now;
-
-          ScaffoldMessenger.of(context).showSnackBar(
-            const SnackBar(
-              content: Text("Press back again to exit"),
-              duration: Duration(seconds: 2),
+  Widget build(BuildContext context) => PopScope(
+    canPop: false,
+    onPopInvokedWithResult: (didPop, result) {
+      if (didPop) return;
+      if (index != 0) {
+        go(0);
+        return;
+      }
+      if (lastBack != null &&
+          DateTime.now().difference(lastBack!) < const Duration(seconds: 2)) {
+        SystemNavigator.pop();
+        return;
+      }
+      lastBack = DateTime.now();
+      toast(context, 'Press back again to exit');
+    },
+    child: ListenableBuilder(
+      listenable: j,
+      builder: (context, _) {
+        final screens = [
+          Today(j, go),
+          WorkoutScreen(
+            history: j.workouts,
+            changed: j.refresh,
+            coach: () => go(4),
+          ),
+          Meals(j),
+          Progress(j),
+          Coach(j, go),
+        ];
+        if (!j.ready) {
+          return Scaffold(
+            body: Center(
+              child: failed
+                  ? actionButton('Retry loading journal', Icons.refresh, start)
+                  : brand(),
             ),
           );
-          return;
         }
-
-        SystemNavigator.pop();
-      },
-      child: Scaffold(
-        backgroundColor: scaffoldBg,
-
-        body: IndexedStack(index: _currentIndex, children: screens),
-
-        bottomNavigationBar: Container(
-          decoration: BoxDecoration(
-            color: surface,
-            boxShadow: [
-              BoxShadow(
-                color: Colors.black.withOpacity(0.05),
-                blurRadius: 20,
-                offset: const Offset(0, -4),
-              ),
-            ],
-          ),
-          child: SafeArea(
-            child: NavigationBarTheme(
-              data: NavigationBarThemeData(
-                height: 68,
-                backgroundColor: surface,
-                surfaceTintColor: Colors.transparent,
-                elevation: 0,
-                indicatorColor: softMint,
-                indicatorShape: RoundedRectangleBorder(
-                  borderRadius: BorderRadius.circular(14),
+        return Scaffold(
+          body: SafeArea(
+            bottom: false,
+            child: Center(
+              child: ConstrainedBox(
+                constraints: const BoxConstraints(maxWidth: 660),
+                child: Column(
+                  children: [
+                    if (j.busy) const LinearProgressIndicator(minHeight: 2),
+                    Expanded(
+                      child: IndexedStack(
+                        index: index,
+                        children: [
+                          for (int i = 0; i < screens.length; i++)
+                            TickerMode(
+                              enabled: i == index,
+                              child: visited.contains(i)
+                                  ? screens[i]
+                                  : const SizedBox.shrink(),
+                            ),
+                        ],
+                      ),
+                    ),
+                  ],
                 ),
-                labelTextStyle: WidgetStateProperty.resolveWith<TextStyle>((
-                  states,
-                ) {
-                  if (states.contains(WidgetState.selected)) {
-                    return const TextStyle(
-                      color: primaryDark,
-                      fontSize: 11.5,
-                      fontWeight: FontWeight.w700,
-                    );
-                  }
-
-                  return const TextStyle(
-                    color: textMuted,
-                    fontSize: 11.5,
-                    fontWeight: FontWeight.w500,
-                  );
-                }),
-              ),
-              child: NavigationBar(
-                selectedIndex: _currentIndex,
-
-                onDestinationSelected: _onDestinationSelected,
-
-                destinations: const [
-                  NavigationDestination(
-                    icon: Icon(Icons.home_outlined, color: textMuted),
-                    selectedIcon: Icon(Icons.home_rounded, color: primaryDark),
-                    label: "Home",
-                  ),
-
-                  NavigationDestination(
-                    icon: Icon(Icons.favorite_border_rounded, color: textMuted),
-                    selectedIcon: Icon(
-                      Icons.favorite_rounded,
-                      color: primaryDark,
-                    ),
-                    label: "Health",
-                  ),
-                  NavigationDestination(
-                    icon: Icon(Icons.fitness_center_outlined, color: textMuted),
-                    selectedIcon: Icon(
-                      Icons.fitness_center_rounded,
-                      color: primaryDark,
-                    ),
-                    label: "Workout",
-                  ),
-                  NavigationDestination(
-                    icon: Icon(Icons.person_outline_rounded, color: textMuted),
-                    selectedIcon: Icon(
-                      Icons.person_rounded,
-                      color: primaryDark,
-                    ),
-                    label: "Profile",
-                  ),
-                ],
               ),
             ),
           ),
-        ),
+          bottomNavigationBar: FitTabs(index, go),
+        );
+      },
+    ),
+  );
+}
+
+class FitTabs extends StatelessWidget {
+  final int index;
+  final ValueChanged<int> go;
+  const FitTabs(this.index, this.go, {super.key});
+  @override
+  Widget build(BuildContext context) => NavigationBarTheme(
+    data: NavigationBarThemeData(
+      backgroundColor: Colors.white,
+      surfaceTintColor: Colors.transparent,
+      indicatorColor: lime,
+      height: 70,
+      elevation: 0,
+      labelTextStyle: WidgetStateProperty.resolveWith(
+        (s) => type(11, s.contains(WidgetState.selected) ? ink : muted),
       ),
-    );
-  }
+    ),
+    child: NavigationBar(
+      selectedIndex: index,
+      onDestinationSelected: go,
+      destinations: const [
+        NavigationDestination(
+          icon: Icon(Icons.home_outlined),
+          selectedIcon: Icon(Icons.home_rounded),
+          label: 'Today',
+        ),
+        NavigationDestination(
+          icon: Icon(Icons.fitness_center_rounded),
+          label: 'Train',
+        ),
+        NavigationDestination(
+          icon: Icon(Icons.restaurant_rounded),
+          label: 'Meals',
+        ),
+        NavigationDestination(
+          icon: Icon(Icons.insights_rounded),
+          label: 'Progress',
+        ),
+        NavigationDestination(
+          icon: Icon(Icons.auto_awesome_outlined),
+          selectedIcon: Icon(Icons.auto_awesome),
+          label: 'Coach',
+        ),
+      ],
+    ),
+  );
 }

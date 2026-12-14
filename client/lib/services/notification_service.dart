@@ -1,4 +1,7 @@
 import 'dart:io';
+import 'package:flutter_timezone/flutter_timezone.dart';
+import 'package:timezone/data/latest.dart' as tzdata;
+import 'package:timezone/timezone.dart' as tz;
 
 import 'package:firebase_messaging/firebase_messaging.dart';
 import 'package:flutter/material.dart';
@@ -26,6 +29,43 @@ class NotificationService {
     await _requestPermission();
     await _initializeLocalNotifications();
     await _initializeFirebaseMessaging();
+  }
+
+  Future<void> waterReminder(int? hour) async {
+    const id = 77811;
+    if (hour == null) {
+      await _localNotifications.cancel(id);
+      return;
+    }
+    final settings = await _messaging.requestPermission(
+      alert: true,
+      sound: true,
+    );
+    if (settings.authorizationStatus == AuthorizationStatus.denied) {
+      throw StateError('Permission denied');
+    }
+    tzdata.initializeTimeZones();
+    final zone = tz.getLocation(await FlutterTimezone.getLocalTimezone());
+    final now = tz.TZDateTime.now(zone);
+    final next = tz.TZDateTime(
+      zone,
+      now.year,
+      now.month,
+      now.day + (now.hour >= hour ? 1 : 0),
+      hour,
+    );
+    await _localNotifications.zonedSchedule(
+      id,
+      'Water check',
+      'How close are you to your water goal? Open FitFlow to log a drink.',
+      next,
+      const NotificationDetails(
+        android: AndroidNotificationDetails('hydration', 'Water reminders'),
+        iOS: DarwinNotificationDetails(),
+      ),
+      androidScheduleMode: AndroidScheduleMode.inexactAllowWhileIdle,
+      matchDateTimeComponents: DateTimeComponents.time,
+    );
   }
 
   Future<void> _requestPermission() async {
@@ -61,10 +101,6 @@ class NotificationService {
   }
 
   Future<void> _initializeFirebaseMessaging() async {
-    final token = await _messaging.getToken();
-
-    debugPrint("FCM Token: $token");
-
     FirebaseMessaging.onMessage.listen((RemoteMessage message) {
       showNotification(
         title: message.notification?.title ?? "FitFlow",

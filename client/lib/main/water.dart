@@ -11,15 +11,15 @@ class WaterTrackerScreen extends StatefulWidget {
 }
 
 class _WaterTrackerScreenState extends State<WaterTrackerScreen> {
-  static const Color primary = Color(0xFF1DB954);
-  static const Color primaryDark = Color(0xFF128C3F);
-  static const Color scaffoldBg = Color(0xFFF6F8F6);
+  static const Color primary = Color(0xFF086651);
+  static const Color primaryDark = Color(0xFF124D40);
+  static const Color scaffoldBg = Color(0xFFF5F6F1);
   static const Color surface = Color(0xFFFFFFFF);
-  static const Color textDark = Color(0xFF16201C);
-  static const Color textMuted = Color(0xFF6B7570);
-  static const Color softMint = Color(0xFFE4F5E8);
-  static const Color border = Color(0xFFE7ECE8);
-  static const Color danger = Color(0xFFEF6C6C);
+  static const Color textDark = Color(0xFF112D28);
+  static const Color textMuted = Color(0xFF5C706A);
+  static const Color softMint = Color(0xFFE5EEE6);
+  static const Color border = Color(0xFFE1E7DF);
+  static const Color danger = Color(0xFFC64032);
 
   final TextEditingController amountController = TextEditingController();
 
@@ -52,18 +52,17 @@ class _WaterTrackerScreenState extends State<WaterTrackerScreen> {
     setState(() => isLoading = true);
 
     try {
-      final today = await ApiService.getTodayWater();
       final waterHistory = await ApiService.getWaterHistory();
 
       if (!mounted) return;
 
       setState(() {
-        goal = today["goal_ml"];
-        consumed = today["consumed_ml"];
-        remaining = today["remaining_ml"];
-        percentage = today["percentage"];
-        glasses = (today["glasses"] as num).toDouble();
-
+        consumed = waterHistory
+            .where((e) => _isToday(DateTime.parse(e['logged_at'])))
+            .fold<int>(0, (sum, e) => sum + (e['amount_ml'] as int));
+        remaining = (goal - consumed).clamp(0, goal);
+        percentage = (consumed * 100 / goal).round().clamp(0, 100);
+        glasses = double.parse((consumed / 250).toStringAsFixed(1));
         history = waterHistory;
         isLoading = false;
       });
@@ -127,6 +126,7 @@ class _WaterTrackerScreenState extends State<WaterTrackerScreen> {
       await NotificationService.instance.showWaterLogged();
 
       amountController.clear();
+      if (!mounted) return;
       FocusScope.of(context).unfocus();
 
       await loadData();
@@ -293,13 +293,13 @@ class _WaterTrackerScreenState extends State<WaterTrackerScreen> {
                                 );
                                 if (!mounted) return;
 
+                                if (!context.mounted) return;
                                 Navigator.pop(context);
 
                                 await loadData();
                               } catch (e) {
                                 if (!mounted) return;
-
-                                ScaffoldMessenger.of(context).showSnackBar(
+                                ScaffoldMessenger.of(this.context).showSnackBar(
                                   SnackBar(content: Text(e.toString())),
                                 );
                               }
@@ -496,7 +496,7 @@ class _WaterTrackerScreenState extends State<WaterTrackerScreen> {
             child: Icon(
               Icons.water_drop_rounded,
               size: 90,
-              color: primary.withOpacity(0.14),
+              color: primary.withValues(alpha: 0.14),
             ),
           ),
           Column(
@@ -554,7 +554,7 @@ class _WaterTrackerScreenState extends State<WaterTrackerScreen> {
                   child: CircularProgressIndicator(
                     value: (percentage / 100).clamp(0, 1).toDouble(),
                     strokeWidth: 10,
-                    backgroundColor: Colors.white.withOpacity(0.2),
+                    backgroundColor: Colors.white.withValues(alpha: 0.2),
                     valueColor: const AlwaysStoppedAnimation<Color>(
                       Colors.white,
                     ),
@@ -642,7 +642,7 @@ class _WaterTrackerScreenState extends State<WaterTrackerScreen> {
                   decoration: BoxDecoration(
                     color: softMint,
                     borderRadius: BorderRadius.circular(14),
-                    border: Border.all(color: primary.withOpacity(0.3)),
+                    border: Border.all(color: primary.withValues(alpha: 0.3)),
                   ),
                   child: Row(
                     mainAxisSize: MainAxisSize.min,

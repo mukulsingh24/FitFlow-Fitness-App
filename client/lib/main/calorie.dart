@@ -19,17 +19,17 @@ class _CalorieCalculatorScreenState extends State<CalorieCalculatorScreen>
   final TextEditingController heightController = TextEditingController();
   final TextEditingController weightController = TextEditingController();
 
-  static const Color primary = Color(0xFF1DB954);
-  static const Color primaryDark = Color(0xFF128C3F);
-  static const Color scaffoldBg = Color(0xFFF6F8F6);
+  static const Color primary = Color(0xFF086651);
+  static const Color primaryDark = Color(0xFF124D40);
+  static const Color scaffoldBg = Color(0xFFF5F6F1);
   static const Color surface = Color(0xFFFFFFFF);
-  static const Color textDark = Color(0xFF16201C);
-  static const Color textMuted = Color(0xFF6B7570);
-  static const Color softMint = Color(0xFFE4F5E8);
-  static const Color border = Color(0xFFE7ECE8);
-  static const Color proteinColor = Color(0xFF1DB954);
+  static const Color textDark = Color(0xFF112D28);
+  static const Color textMuted = Color(0xFF5C706A);
+  static const Color softMint = Color(0xFFE5EEE6);
+  static const Color border = Color(0xFFE1E7DF);
+  static const Color proteinColor = Color(0xFF086651);
   static const Color carbColor = Color(0xFFF5A524);
-  static const Color fatColor = Color(0xFFEF6C6C);
+  static const Color fatColor = Color(0xFFC64032);
 
   String selectedGender = "Male";
   String selectedActivity = "Moderately Active";
@@ -329,7 +329,7 @@ class _CalorieCalculatorScreenState extends State<CalorieCalculatorScreen>
                     const SizedBox(height: 12),
 
                     DropdownButtonFormField<String>(
-                      value: gender,
+                      initialValue: gender,
                       decoration: const InputDecoration(labelText: "Gender"),
                       items: const [
                         DropdownMenuItem(value: "Male", child: Text("Male")),
@@ -370,7 +370,7 @@ class _CalorieCalculatorScreenState extends State<CalorieCalculatorScreen>
                     const SizedBox(height: 12),
 
                     DropdownButtonFormField<String>(
-                      value: activity,
+                      initialValue: activity,
                       decoration: const InputDecoration(
                         labelText: "Activity Level",
                       ),
@@ -408,7 +408,7 @@ class _CalorieCalculatorScreenState extends State<CalorieCalculatorScreen>
                     const SizedBox(height: 12),
 
                     DropdownButtonFormField<String>(
-                      value: goal,
+                      initialValue: goal,
                       decoration: const InputDecoration(labelText: "Goal"),
                       items: const [
                         DropdownMenuItem(
@@ -451,13 +451,15 @@ class _CalorieCalculatorScreenState extends State<CalorieCalculatorScreen>
                           );
                           await NotificationService.instance
                               .showCaloriesUpdated();
+                          if (!context.mounted) return;
                           Navigator.pop(context);
 
                           await loadCalorieHistory();
 
                           if (!mounted) return;
 
-                          ScaffoldMessenger.of(context).showSnackBar(
+                          if (!mounted) return;
+                          ScaffoldMessenger.of(this.context).showSnackBar(
                             const SnackBar(
                               content: Text(
                                 "Calorie record updated successfully",
@@ -620,7 +622,7 @@ class _CalorieCalculatorScreenState extends State<CalorieCalculatorScreen>
             child: Icon(
               Icons.local_fire_department_rounded,
               size: 90,
-              color: primary.withOpacity(0.14),
+              color: primary.withValues(alpha: 0.14),
             ),
           ),
           Column(
@@ -769,7 +771,7 @@ class _CalorieCalculatorScreenState extends State<CalorieCalculatorScreen>
                 style: ElevatedButton.styleFrom(
                   backgroundColor: primary,
                   foregroundColor: Colors.white,
-                  disabledBackgroundColor: primary.withOpacity(0.6),
+                  disabledBackgroundColor: primary.withValues(alpha: 0.6),
                   elevation: 0,
                   shape: RoundedRectangleBorder(
                     borderRadius: BorderRadius.circular(15),
@@ -1013,7 +1015,7 @@ class _CalorieCalculatorScreenState extends State<CalorieCalculatorScreen>
         hintStyle: const TextStyle(color: Color(0xFFB6C0BA)),
         filled: true,
         fillColor: scaffoldBg,
-        errorStyle: const TextStyle(color: Color(0xFFEF6C6C), fontSize: 11.5),
+        errorStyle: const TextStyle(color: Color(0xFFC64032), fontSize: 11.5),
         border: OutlineInputBorder(
           borderRadius: BorderRadius.circular(14),
           borderSide: BorderSide.none,
@@ -1028,7 +1030,7 @@ class _CalorieCalculatorScreenState extends State<CalorieCalculatorScreen>
         ),
         errorBorder: OutlineInputBorder(
           borderRadius: BorderRadius.circular(14),
-          borderSide: const BorderSide(color: Color(0xFFEF6C6C)),
+          borderSide: const BorderSide(color: Color(0xFFC64032)),
         ),
       ),
       validator: validator,
@@ -1102,7 +1104,7 @@ class _CalorieCalculatorScreenState extends State<CalorieCalculatorScreen>
             width: double.infinity,
             padding: const EdgeInsets.all(16),
             decoration: BoxDecoration(
-              color: Colors.white.withOpacity(0.14),
+              color: Colors.white.withValues(alpha: 0.14),
               borderRadius: BorderRadius.circular(16),
             ),
             child: Row(
