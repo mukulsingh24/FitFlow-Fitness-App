@@ -71,7 +71,7 @@ class _WeightScreenState extends State<WeightScreen> {
         isLoadingHistory = false;
       });
     } catch (e) {
-      debugPrint(e.toString());
+      debugPrint('Request failed (${e.runtimeType})');
 
       if (!mounted) return;
 

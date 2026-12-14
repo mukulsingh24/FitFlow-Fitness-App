@@ -112,7 +112,7 @@ class _NotificationsScreenState extends State<NotificationsScreen> {
           )
           .toList();
     } catch (e) {
-      debugPrint(e.toString());
+      debugPrint('Request failed (${e.runtimeType})');
     }
 
     if (!mounted) return;

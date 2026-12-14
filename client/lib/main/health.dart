@@ -119,7 +119,7 @@ class _HealthScreenState extends State<HealthScreen> {
         isLoadingHealth = false;
       });
     } catch (e) {
-      debugPrint('HEALTH DATA ERROR: $e');
+      debugPrint('HEALTH DATA ERROR: ${e.runtimeType}');
 
       if (!mounted) return;
 

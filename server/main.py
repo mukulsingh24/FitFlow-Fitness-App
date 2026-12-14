@@ -2,6 +2,8 @@ import os
 from datetime import date
 
 from fastapi import FastAPI, Depends, HTTPException
+from fastapi.exceptions import RequestValidationError
+from fastapi.responses import JSONResponse
 from sqlalchemy.orm import Session
 from sqlalchemy import text
 from sqlalchemy.exc import SQLAlchemyError
@@ -41,8 +43,29 @@ if not os.getenv("VERCEL"):
 app = FastAPI(
     title="FitFlow API",
     version="2.0.0",
+    openapi_url=None if os.getenv("VERCEL") else "/openapi.json",
 )
 app.include_router(journal_router)
+
+
+@app.middleware("http")
+async def private_responses(request, call_next):
+    response = await call_next(request)
+    response.headers["Cache-Control"] = "no-store"
+    response.headers["X-Content-Type-Options"] = "nosniff"
+    return response
+
+
+@app.exception_handler(RequestValidationError)
+async def invalid_input(request, exc):
+    # FastAPI's default validation response includes submitted field values.
+    return JSONResponse({"detail": "Invalid request data"}, status_code=422)
+
+
+@app.exception_handler(SQLAlchemyError)
+async def database_error(request, exc):
+    return JSONResponse({"detail": "Database unavailable"}, status_code=503)
+
 
 @app.get("/")
 def root():
@@ -64,7 +87,7 @@ def readiness(db: Session = Depends(get_db)):
         db.execute(text("SELECT id FROM users LIMIT 0"))
     except SQLAlchemyError:
         raise HTTPException(503, "Database unavailable") from None
-    return {"status": "ready", "version": app.version}
+    return {"status": "ready"}
 
 
 @app.get("/me")
@@ -410,13 +433,9 @@ def create_workout(
             ),
         }
 
-    except Exception as e:
+    except SQLAlchemyError:
         db.rollback()
-
-        raise HTTPException(
-            status_code=500,
-            detail=f"Failed to save workout: {str(e)}",
-        )
+        raise
 
 @app.get("/workouts")
 def get_workouts(

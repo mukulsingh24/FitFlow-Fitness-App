@@ -3,7 +3,7 @@ from datetime import date
 from typing import Annotated, Literal
 from fastapi import APIRouter, Depends, HTTPException
 from pydantic import BaseModel, ConfigDict, Field, model_validator
-from sqlalchemy import BigInteger, Column, DDL, ForeignKey, Integer, JSON, String, event
+from sqlalchemy import BigInteger, Column, ForeignKey, Integer, JSON, String
 from sqlalchemy.dialects.postgresql import insert as pg_insert
 from sqlalchemy.dialects.sqlite import insert as sqlite_insert
 from sqlalchemy.orm import Session
@@ -21,12 +21,6 @@ class Entry(Base):
     key = Column(String(64), primary_key=True)
     revision = Column(BigInteger, nullable=False)
     payload = Column(JSON)
-
-
-# The FastAPI database owner handles access. No anonymous Supabase REST policies.
-event.listen(Entry.__table__, "after_create", DDL(
-    "ALTER TABLE fitflow_journal ENABLE ROW LEVEL SECURITY"
-).execute_if(dialect="postgresql"))
 
 
 class Strict(BaseModel):

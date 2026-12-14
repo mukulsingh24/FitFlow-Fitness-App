@@ -60,16 +60,6 @@ class ApiService {
         throw Exception('Unexpected response format from the server.');
       }
 
-      String message = 'Unable to save BMI.';
-
-      if (decodedBody is Map<String, dynamic>) {
-        final detail = decodedBody['detail'];
-
-        if (detail != null) {
-          message = detail.toString();
-        }
-      }
-
       switch (response.statusCode) {
         case 401:
           throw Exception('Your session has expired. Please log in again.');
@@ -78,11 +68,7 @@ class ApiService {
           throw Exception('You are not authorized to perform this action.');
 
         case 404:
-          throw Exception(
-            message == 'Unable to save BMI.'
-                ? 'User account was not found.'
-                : message,
-          );
+          throw Exception('User account was not found.');
 
         case 422:
           throw Exception('Please check your height and weight values.');
@@ -91,7 +77,7 @@ class ApiService {
           throw Exception('Server error. Please try again later.');
 
         default:
-          throw Exception(message);
+          throw Exception('Unable to save BMI.');
       }
     } on TimeoutException {
       throw Exception(
@@ -138,7 +124,7 @@ class ApiService {
     }
 
     throw Exception(
-      'Failed to load BMI history (${response.statusCode}): ${response.body}',
+      'Failed to load BMI history (${response.statusCode})',
     );
   }
 
@@ -177,7 +163,7 @@ class ApiService {
       return jsonDecode(response.body);
     }
 
-    throw Exception('API Error ${response.statusCode}: ${response.body}');
+    throw Exception('API Error ${response.statusCode}');
   }
 
   static Future<Map<String, dynamic>> saveCalories({
@@ -221,7 +207,7 @@ class ApiService {
     }
 
     throw Exception(
-      'Failed to save calories (${response.statusCode}): ${response.body}',
+      'Failed to save calories (${response.statusCode})',
     );
   }
 
@@ -251,7 +237,7 @@ class ApiService {
     }
 
     throw Exception(
-      'Failed to load calorie history (${response.statusCode}): ${response.body}',
+      'Failed to load calorie history (${response.statusCode})',
     );
   }
 
@@ -304,7 +290,7 @@ class ApiService {
 
       throw Exception(
         'Failed to save workout '
-        '(${response.statusCode}): ${response.body}',
+        '(${response.statusCode})',
       );
     } catch (e) {
       throw Exception('Unable to save workout: $e');
@@ -345,7 +331,7 @@ class ApiService {
 
       throw Exception(
         'Failed to load workout history '
-        '(${response.statusCode}): ${response.body}',
+        '(${response.statusCode})',
       );
     } catch (e) {
       throw Exception('Unable to load workout history: $e');
@@ -381,10 +367,10 @@ class ApiService {
       }
 
       throw Exception(
-        'Failed to load profile (${response.statusCode}): ${response.body}',
+        'Failed to load profile (${response.statusCode})',
       );
     } catch (e) {
-      debugPrint('GET PROFILE ERROR: $e');
+      debugPrint('GET PROFILE ERROR: ${e.runtimeType}');
       rethrow;
     }
   }
@@ -430,10 +416,10 @@ class ApiService {
 
       throw Exception(
         'Failed to update profile '
-        '(${response.statusCode}): ${response.body}',
+        '(${response.statusCode})',
       );
     } catch (e) {
-      debugPrint('UPDATE PROFILE ERROR: $e');
+      debugPrint('UPDATE PROFILE ERROR: ${e.runtimeType}');
       rethrow;
     }
   }
@@ -462,7 +448,7 @@ class ApiService {
 
     if (response.statusCode != 200) {
       throw Exception(
-        'Failed to save weight (${response.statusCode}): ${response.body}',
+        'Failed to save weight (${response.statusCode})',
       );
     }
   }
@@ -493,7 +479,7 @@ class ApiService {
     }
 
     throw Exception(
-      'Failed to load weight history (${response.statusCode}): ${response.body}',
+      'Failed to load weight history (${response.statusCode})',
     );
   }
 
@@ -520,7 +506,7 @@ class ApiService {
     );
 
     if (response.statusCode != 200) {
-      throw Exception(response.body);
+      throw Exception('Request failed (${response.statusCode})');
     }
   }
 
@@ -542,7 +528,7 @@ class ApiService {
     );
 
     if (response.statusCode != 200) {
-      throw Exception(response.body);
+      throw Exception('Request failed (${response.statusCode})');
     }
   }
 
@@ -575,7 +561,7 @@ class ApiService {
     );
 
     if (response.statusCode != 200) {
-      throw Exception(response.body);
+      throw Exception('Request failed (${response.statusCode})');
     }
   }
 
@@ -613,7 +599,7 @@ class ApiService {
       return entries;
     }
 
-    throw Exception(response.body);
+    throw Exception('Request failed (${response.statusCode})');
   }
 
   static Future<Map<String, dynamic>> getTodayWater() async {
@@ -637,7 +623,7 @@ class ApiService {
       return jsonDecode(response.body);
     }
 
-    throw Exception(response.body);
+    throw Exception('Request failed (${response.statusCode})');
   }
 
   static Future<void> updateWater({
@@ -663,7 +649,7 @@ class ApiService {
     );
 
     if (response.statusCode != 200) {
-      throw Exception(response.body);
+      throw Exception('Request failed (${response.statusCode})');
     }
   }
 
@@ -685,7 +671,7 @@ class ApiService {
     );
 
     if (response.statusCode != 200) {
-      throw Exception(response.body);
+      throw Exception('Request failed (${response.statusCode})');
     }
   }
 
@@ -713,7 +699,7 @@ class ApiService {
 
     if (response.statusCode != 200) {
       throw Exception(
-        'Failed to update BMI (${response.statusCode}): ${response.body}',
+        'Failed to update BMI (${response.statusCode})',
       );
     }
   }
@@ -737,7 +723,7 @@ class ApiService {
 
     if (response.statusCode != 200) {
       throw Exception(
-        'Failed to delete BMI (${response.statusCode}): ${response.body}',
+        'Failed to delete BMI (${response.statusCode})',
       );
     }
   }
@@ -819,7 +805,7 @@ class ApiService {
     );
 
     if (response.statusCode != 200) {
-      throw Exception(response.body);
+      throw Exception('Request failed (${response.statusCode})');
     }
   }
 
@@ -853,7 +839,7 @@ class ApiService {
     );
 
     if (response.statusCode != 200) {
-      throw Exception(response.body);
+      throw Exception('Request failed (${response.statusCode})');
     }
   }
 
@@ -880,7 +866,7 @@ class ApiService {
     );
 
     if (response.statusCode != 200) {
-      throw Exception(response.body);
+      throw Exception('Request failed (${response.statusCode})');
     }
   }
 
@@ -905,7 +891,7 @@ class ApiService {
       return jsonDecode(response.body);
     }
 
-    throw Exception(response.body);
+    throw Exception('Request failed (${response.statusCode})');
   }
 
   static Future<void> markNotificationRead(int id) async {
@@ -923,7 +909,7 @@ class ApiService {
     );
 
     if (response.statusCode != 200) {
-      throw Exception(response.body);
+      throw Exception('Request failed (${response.statusCode})');
     }
   }
 
@@ -942,7 +928,7 @@ class ApiService {
     );
 
     if (response.statusCode != 200) {
-      throw Exception(response.body);
+      throw Exception('Request failed (${response.statusCode})');
     }
   }
 
@@ -961,7 +947,7 @@ class ApiService {
     );
 
     if (response.statusCode != 200) {
-      throw Exception(response.body);
+      throw Exception('Request failed (${response.statusCode})');
     }
   }
 }

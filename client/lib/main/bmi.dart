@@ -58,7 +58,7 @@ class _BmiCalculatorScreenState extends State<BmiCalculatorScreen> {
         isLoadingHistory = false;
       });
     } catch (e) {
-      debugPrint("BMI HISTORY ERROR: $e");
+      debugPrint("BMI HISTORY ERROR: ${e.runtimeType}");
 
       if (!mounted) return;
 
@@ -110,7 +110,7 @@ class _BmiCalculatorScreenState extends State<BmiCalculatorScreen> {
         ),
       );
     } catch (e) {
-      debugPrint("BMI SAVE ERROR: $e");
+      debugPrint("BMI SAVE ERROR: ${e.runtimeType}");
 
       if (!mounted) return;
 

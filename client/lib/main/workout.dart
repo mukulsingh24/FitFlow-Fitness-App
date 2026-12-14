@@ -172,7 +172,7 @@ class _WorkoutScreenState extends State<WorkoutScreen> {
         isLoadingHistory = false;
       });
     } catch (e) {
-      debugPrint('WORKOUT HISTORY ERROR: $e');
+      debugPrint('WORKOUT HISTORY ERROR: ${e.runtimeType}');
 
       if (!mounted) return;
 
@@ -881,7 +881,7 @@ class _WorkoutScreenState extends State<WorkoutScreen> {
         );
       }
     } catch (e) {
-      debugPrint('WORKOUT SAVE ERROR: $e');
+      debugPrint('WORKOUT SAVE ERROR: ${e.runtimeType}');
 
       if (!mounted) return;
 

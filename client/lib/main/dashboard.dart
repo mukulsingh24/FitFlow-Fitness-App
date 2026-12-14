@@ -56,7 +56,7 @@ class _DashboardScreenState extends State<DashboardScreen> {
             .length;
       });
     } catch (e) {
-      debugPrint(e.toString());
+      debugPrint('Request failed (${e.runtimeType})');
     }
   }
 
@@ -161,7 +161,7 @@ class _DashboardScreenState extends State<DashboardScreen> {
         isLoadingHealth = false;
       });
     } catch (e) {
-      debugPrint('HEALTH DATA ERROR: $e');
+      debugPrint('HEALTH DATA ERROR: ${e.runtimeType}');
 
       if (!mounted) return;
 

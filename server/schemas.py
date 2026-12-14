@@ -1,11 +1,14 @@
-from pydantic import BaseModel, Field
-from pydantic import BaseModel, Field
-from typing import List
 from datetime import date
-from typing import Optional
-class BMICreate(BaseModel):
-    weight: float = Field(gt=0)
-    height_cm: float = Field(gt=0)
+from pydantic import BaseModel, ConfigDict, Field
+
+
+class RequestModel(BaseModel):
+    model_config = ConfigDict(allow_inf_nan=False, str_max_length=2000)
+
+
+class BMICreate(RequestModel):
+    weight: float = Field(gt=0, le=1500)
+    height_cm: float = Field(ge=1, le=400)
 
 
 class BMIResponse(BaseModel):
@@ -15,15 +18,15 @@ class BMIResponse(BaseModel):
     bmi: float
     category: str
 
-class CalorieCreate(BaseModel):
-    age: int
+class CalorieCreate(RequestModel):
+    age: int = Field(gt=0, le=150)
     gender: str
-    height_cm: float
-    weight_kg: float
+    height_cm: float = Field(ge=1, le=400)
+    weight_kg: float = Field(gt=0, le=1500)
     activity_level: str
     goal: str
 
-class WorkoutExerciseCreate(BaseModel):
+class WorkoutExerciseCreate(RequestModel):
     name: str = Field(
         ...,
         min_length=1,
@@ -49,7 +52,7 @@ class WorkoutExerciseCreate(BaseModel):
     )
 
 
-class WorkoutCreate(BaseModel):
+class WorkoutCreate(RequestModel):
     split: str = Field(
         ...,
         min_length=1,
@@ -61,11 +64,11 @@ class WorkoutCreate(BaseModel):
         min_length=1,
         max_length=50
     )
-    workout_date: date  
-    exercises: List[WorkoutExerciseCreate]
+    workout_date: date
+    exercises: list[WorkoutExerciseCreate] = Field(min_length=1, max_length=100)
 
 
-class PersonalInfoUpdate(BaseModel):
+class PersonalInfoUpdate(RequestModel):
     name: str
     date_of_birth: date | None = None
     gender: str | None = None
@@ -80,36 +83,28 @@ class PersonalInfoResponse(BaseModel):
     class Config:
         from_attributes = True
 
-class WeightCreate(BaseModel):
-    weight: float = Field(gt=0)
+class WeightCreate(RequestModel):
+    weight: float = Field(gt=0, le=1500)
 
     notes: str | None = None
 
-class WeightUpdate(BaseModel):
-    weight: float = Field(gt=0)
+class WeightUpdate(WeightCreate):
+    pass
+
+class WaterCreate(RequestModel):
+    amount_ml: int = Field(gt=0, le=100000)
     notes: str | None = None
 
-class WaterCreate(BaseModel):
-    amount_ml: int
-    notes: Optional[str] = None
+class WaterUpdate(WaterCreate):
+    pass
 
-class WaterUpdate(BaseModel):
-    amount_ml: int
-    notes: Optional[str] = None
+class BMIUpdate(BMICreate):
+    pass
 
-class BMIUpdate(BaseModel):
-    weight: float = Field(gt=0)
-    height_cm: float = Field(gt=0)
+class CalorieUpdate(CalorieCreate):
+    pass
 
-class CalorieUpdate(BaseModel):
-    age: int = Field(gt=0)
-    gender: str
-    height_cm: float = Field(gt=0)
-    weight_kg: float = Field(gt=0)
-    activity_level: str
-    goal: str
-
-class NotificationCreate(BaseModel):
+class NotificationCreate(RequestModel):
     title: str
     message: str
     type: str

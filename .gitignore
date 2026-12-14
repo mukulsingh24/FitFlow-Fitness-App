@@ -127,5 +127,26 @@ server/firebase-service-account.json
 # Vercel project links and local tokens
 .vercel/
 
-# Local sideload build
-/FitFlow-v2.apk
+# Local builds, captures and signing material
+*.apk
+*.aab
+*.jks
+*.keystore
+key.properties
+*.pem
+*.key
+*.p12
+*.pfx
+*service-account*.json
+*service_account*.json
+*firebase-adminsdk*.json
+google-services.json
+GoogleService-Info.plist
+firebase_options.dart
+*.sqlite*
+*.db
+*.dump
+*.sql.gz
+.venv/
+__pycache__/
+/outputs/

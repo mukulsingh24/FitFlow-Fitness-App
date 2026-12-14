@@ -14,8 +14,10 @@ from google.oauth2 import id_token
 
 
 def project_id():
-    if value := os.getenv("FIREBASE_PROJECT_ID"):
-        return value.strip()
+    if value := os.getenv("FIREBASE_PROJECT_ID", "").strip():
+        return value
+    if os.getenv("VERCEL"):
+        raise ValueError("FIREBASE_PROJECT_ID is required")
     # Existing local and Render configurations still work.
     raw = os.getenv("FIREBASE_CREDENTIALS")
     if not raw:

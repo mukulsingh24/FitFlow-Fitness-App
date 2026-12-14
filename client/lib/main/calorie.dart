@@ -167,7 +167,7 @@ class _CalorieCalculatorScreenState extends State<CalorieCalculatorScreen>
       isCalculating = false;
     });
     try {
-      final result = await ApiService.saveCalories(
+      await ApiService.saveCalories(
         age: age,
         gender: selectedGender,
         heightCm: heightCm,
@@ -177,7 +177,6 @@ class _CalorieCalculatorScreenState extends State<CalorieCalculatorScreen>
       );
       await NotificationService.instance.showCaloriesUpdated();
       await loadCalorieHistory();
-      debugPrint("CALORIE SAVED: $result");
 
       if (!mounted) return;
 
@@ -188,7 +187,7 @@ class _CalorieCalculatorScreenState extends State<CalorieCalculatorScreen>
         ),
       );
     } catch (e) {
-      debugPrint("CALORIE SAVE ERROR: $e");
+      debugPrint("CALORIE SAVE ERROR: ${e.runtimeType}");
 
       if (!mounted) return;
 
@@ -222,7 +221,7 @@ class _CalorieCalculatorScreenState extends State<CalorieCalculatorScreen>
         isLoadingHistory = false;
       });
     } catch (e) {
-      debugPrint("CALORIE HISTORY ERROR: $e");
+      debugPrint("CALORIE HISTORY ERROR: ${e.runtimeType}");
 
       if (!mounted) return;
 
