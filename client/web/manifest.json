@@ -1,11 +1,11 @@
 {
-    "name": "client",
-    "short_name": "client",
+    "name": "FitFlow",
+    "short_name": "FitFlow",
     "start_url": ".",
     "display": "standalone",
-    "background_color": "#0175C2",
-    "theme_color": "#0175C2",
-    "description": "A new Flutter project.",
+    "background_color": "#F5F6F1",
+    "theme_color": "#112D28",
+    "description": "FitFlow fitness, nutrition and progress tracker.",
     "orientation": "portrait-primary",
     "prefer_related_applications": false,
     "icons": [

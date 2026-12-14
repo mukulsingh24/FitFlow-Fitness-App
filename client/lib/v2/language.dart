@@ -1,4 +1,5 @@
 import 'dart:convert';
+import 'training.dart';
 import 'dart:math';
 import 'package:flutter/foundation.dart';
 import 'package:flutter/services.dart';
@@ -24,7 +25,6 @@ const examples = <String, List<String>>{
   ],
   'food': ['Add a food to my meal log', 'I ate two servings for lunch'],
   'photo': ['Estimate calories from a photo of my food'],
-  'barcode': ['Scan the barcode on my food packet'],
   'water': ['Track how much water I drank today', 'Log hydration'],
   'weight': ['Record my body weight in kilograms'],
   'measure': ['Track waist size and body measurements'],
@@ -163,18 +163,18 @@ String? explicitIntent(String query) {
     return 'nutrition';
   }
   if (RegExp(r'\b(remind|reminder)\b').hasMatch(s)) return 'reminder';
-  if (RegExp(r'\b(barcode|scan code)\b').hasMatch(s)) return 'barcode';
   if (RegExp(r'\b(photograph|photo|camera|picture)\b').hasMatch(s)) {
     return 'photo';
   }
+  if (isTrainingRequest(s)) return 'train';
   return null;
 }
 
 String? fallback(String query) {
+  if (isTrainingRequest(query)) return 'train';
   final s = query.toLowerCase();
   for (final (pattern, key) in [
     ('remind', 'reminder'),
-    ('barcode', 'barcode'),
     ('photo|camera|picture', 'photo'),
     ('1rm|rep max', 'max'),
     ('record|\\bprs?\\b', 'records'),

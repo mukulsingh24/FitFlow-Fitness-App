@@ -1,8 +1,4 @@
 import 'dart:io';
-import 'package:flutter_timezone/flutter_timezone.dart';
-import 'package:timezone/data/latest.dart' as tzdata;
-import 'package:timezone/timezone.dart' as tz;
-
 import 'package:firebase_messaging/firebase_messaging.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_local_notifications/flutter_local_notifications.dart';
@@ -31,40 +27,43 @@ class NotificationService {
     await _initializeFirebaseMessaging();
   }
 
-  Future<void> waterReminder(int? hour) async {
-    const id = 77811;
-    if (hour == null) {
-      await _localNotifications.cancel(id);
+  static const _waterId = 77811;
+
+  Future<void> restoreWaterReminder(int? hours) async {
+    final pending = await _localNotifications.pendingNotificationRequests();
+    final active = pending.where((r) => r.id == _waterId).firstOrNull;
+    // Keep the existing countdown. Legacy daily reminders have no payload.
+    if (hours == null ? active == null : active?.payload == 'water:$hours') {
       return;
     }
+    await waterReminder(hours);
+  }
+
+  Future<void> waterReminder(int? hours) async {
+    if (hours == null) {
+      await _localNotifications.cancel(_waterId);
+      return;
+    }
+    RangeError.checkValueInInterval(hours, 1, 24);
     final settings = await _messaging.requestPermission(
       alert: true,
       sound: true,
     );
-    if (settings.authorizationStatus == AuthorizationStatus.denied) {
+    if (settings.authorizationStatus != AuthorizationStatus.authorized &&
+        settings.authorizationStatus != AuthorizationStatus.provisional) {
       throw StateError('Permission denied');
     }
-    tzdata.initializeTimeZones();
-    final zone = tz.getLocation(await FlutterTimezone.getLocalTimezone());
-    final now = tz.TZDateTime.now(zone);
-    final next = tz.TZDateTime(
-      zone,
-      now.year,
-      now.month,
-      now.day + (now.hour >= hour ? 1 : 0),
-      hour,
-    );
-    await _localNotifications.zonedSchedule(
-      id,
-      'Water check',
-      'How close are you to your water goal? Open FitFlow to log a drink.',
-      next,
+    await _localNotifications.periodicallyShowWithDuration(
+      _waterId,
+      'Water break',
+      'Time for a drink? Log your water in FitFlow.',
+      Duration(hours: hours),
       const NotificationDetails(
         android: AndroidNotificationDetails('hydration', 'Water reminders'),
         iOS: DarwinNotificationDetails(),
       ),
       androidScheduleMode: AndroidScheduleMode.inexactAllowWhileIdle,
-      matchDateTimeComponents: DateTimeComponents.time,
+      payload: 'water:$hours',
     );
   }
 

@@ -1,8 +1,12 @@
 import 'package:flutter/material.dart';
 import '../v2/ui.dart' as ui;
+import '../v2/training.dart';
+import 'package:intl/intl.dart';
 import '../services/api_service.dart';
 import 'package:table_calendar/table_calendar.dart';
 import '../services/notification_service.dart';
+
+String _count(int value, String unit) => "$value $unit${value == 1 ? '' : 's'}";
 
 class WorkoutExercise {
   final String id;
@@ -43,101 +47,6 @@ class WorkoutExercise {
   }
 }
 
-const Map<String, List<String>> workoutSplits = {
-  'Push Pull Legs': ['Push', 'Pull', 'Legs'],
-  'Body Part Split': ['Chest', 'Back', 'Arms', 'Abs', 'Rest'],
-};
-
-const Map<String, List<String>> exerciseLibrary = {
-  'Push': [
-    'Bench Press',
-    'Incline Dumbbell Press',
-    'Machine Shoulder Press',
-    'Dumbbell Lateral Raises',
-    'Rope Pushdown',
-    'Overhead Tricep Extension',
-    'Chest Fly',
-    'Push Ups',
-  ],
-
-  'Pull': [
-    'Wide Grip Lat Pulldown',
-    'Seated Cable Row',
-    'Chest Supported Row',
-    'EZ Bar Curl',
-    'Wrist Twist',
-    'Face Pull',
-    'Hammer Curl',
-    'Pull Ups',
-  ],
-
-  'Legs': [
-    'Squat',
-    'Wide Stance Leg Press',
-    'Leg Extension',
-    'Weighted Lunges',
-    'Calf Raises',
-    'Leg Curl',
-    'Romanian Deadlift',
-    'Hip Thrust',
-  ],
-
-  'Chest': [
-    'Bench Press',
-    'Incline Dumbbell Press',
-    'Decline Bench Press',
-    'Chest Press Machine',
-    'Cable Fly',
-    'Pec Deck',
-    'Push Ups',
-  ],
-
-  'Back': [
-    'Lat Pulldown',
-    'Seated Cable Row',
-    'Barbell Row',
-    'Chest Supported Row',
-    'Single Arm Dumbbell Row',
-    'Pull Ups',
-    'Face Pull',
-  ],
-
-  'Arms': [
-    'Barbell Curl',
-    'Dumbbell Curl',
-    'Hammer Curl',
-    'Preacher Biceps Curl',
-    'Rope/Bar Pushdown',
-    'Skull Crushers',
-    'Preacher Hammer Curl',
-    'Overhead Tricep Extension',
-    'Reverse Grip Curl',
-  ],
-
-  'Abs': [
-    'Crunches',
-    'Cable Crunch',
-    'Leg Raises',
-    'Hanging Leg Raises',
-    'Plank',
-    'Russian Twist',
-    'Ab Wheel Rollout',
-  ],
-  'Shoulder': [
-    'Shoulder Press',
-    'Overhead Press',
-    'Dumbbell Shoulder Press',
-    'Arnold Press',
-    'Lateral Raises',
-    'Front Raises',
-    'Cable Lateral Raise',
-    'Machine Shoulder Press',
-    'Shrugs',
-  ],
-
-  'Rest': ['Rest Day Log'],
-};
-
 class WorkoutScreen extends StatefulWidget {
   final Map<String, dynamic>? workoutToEdit;
   final bool isEditing;
@@ -159,7 +68,6 @@ class WorkoutScreen extends StatefulWidget {
 }
 
 class _WorkoutScreenState extends State<WorkoutScreen> {
-  static const Color primary = Color(0xFF086651);
   static const Color primaryDark = Color(0xFF124D40);
   static const Color scaffoldBg = Color(0xFFF5F6F1);
   static const Color surface = Color(0xFFFFFFFF);
@@ -172,8 +80,6 @@ class _WorkoutScreenState extends State<WorkoutScreen> {
   String selectedSplit = 'Push Pull Legs';
   String selectedWorkoutDay = 'Push';
   DateTime selectedDate = DateTime.now();
-  DateTime focusedDay = DateTime.now();
-  CalendarFormat calendarFormat = CalendarFormat.week;
 
   final List<WorkoutExercise> exercises = [];
   List<dynamic> workoutHistory = [];
@@ -181,10 +87,10 @@ class _WorkoutScreenState extends State<WorkoutScreen> {
   @override
   void initState() {
     super.initState();
-    if (widget.history == null) {
+    if (widget.history == null && widget.workoutToEdit == null) {
       _loadWorkoutHistory();
     } else {
-      workoutHistory = widget.history!;
+      workoutHistory = widget.history ?? [];
       isLoadingHistory = false;
     }
     if (widget.workoutToEdit != null) {
@@ -196,7 +102,7 @@ class _WorkoutScreenState extends State<WorkoutScreen> {
   void didUpdateWidget(WorkoutScreen oldWidget) {
     super.didUpdateWidget(oldWidget);
     if (widget.history != null && widget.history != oldWidget.history) {
-      workoutHistory = widget.history!;
+      workoutHistory = widget.history ?? [];
     }
   }
 
@@ -204,10 +110,11 @@ class _WorkoutScreenState extends State<WorkoutScreen> {
     final workout = widget.workoutToEdit!;
 
     selectedSplit = workout['split'];
-    selectedWorkoutDay = workout['workout_day'];
+    selectedWorkoutDay = workout['workout_day'] == 'Shoulder'
+        ? 'Shoulders'
+        : workout['workout_day'];
     selectedDate = DateTime.parse(workout['workout_date']);
 
-    focusedDay = selectedDate;
     exercises.clear();
 
     final exerciseList = workout['exercises'] as List;
@@ -230,22 +137,23 @@ class _WorkoutScreenState extends State<WorkoutScreen> {
   }
 
   int get currentStreak {
-    if (workoutDates.isEmpty) return 0;
+    final dates = workoutDates;
+    if (dates.isEmpty) return 0;
 
     final today = DateTime.now();
     DateTime current = DateTime(today.year, today.month, today.day);
 
-    if (!workoutDates.contains(current)) {
+    if (!dates.contains(current)) {
       current = current.subtract(const Duration(days: 1));
 
-      if (!workoutDates.contains(current)) {
+      if (!dates.contains(current)) {
         return 0;
       }
     }
 
     int streak = 0;
 
-    while (workoutDates.contains(current)) {
+    while (dates.contains(current)) {
       streak++;
       current = current.subtract(const Duration(days: 1));
     }
@@ -275,19 +183,16 @@ class _WorkoutScreenState extends State<WorkoutScreen> {
   }
 
   Set<DateTime> get workoutDates {
-    return workoutHistory.map<DateTime>((workout) {
-      final date = DateTime.parse(workout['workout_date']);
-      return DateTime(date.year, date.month, date.day);
-    }).toSet();
+    return workoutHistory
+        .where((w) => w['workout_day'] != 'Rest')
+        .map<DateTime>((workout) {
+          final date = DateTime.parse(workout['workout_date']);
+          return DateTime(date.year, date.month, date.day);
+        })
+        .toSet();
   }
 
-  List<String> get availableWorkoutDays {
-    return workoutSplits[selectedSplit] ?? [];
-  }
-
-  List<String> get availableExercises {
-    return exerciseLibrary[selectedWorkoutDay] ?? [];
-  }
+  List<String> get availableExercises => exercisesFor(selectedWorkoutDay);
 
   int get totalSets {
     return exercises.fold(0, (sum, exercise) => sum + exercise.sets);
@@ -304,24 +209,8 @@ class _WorkoutScreenState extends State<WorkoutScreen> {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        const Text(
-          'Recent Workouts',
-          style: TextStyle(
-            color: textDark,
-            fontSize: 18,
-            fontWeight: FontWeight.w800,
-          ),
-        ),
-
-        const SizedBox(height: 6),
-
-        const Text(
-          'Review your recently completed workouts.',
-          style: TextStyle(color: textMuted, fontSize: 12.5),
-        ),
-
-        const SizedBox(height: 16),
-
+        ui.heading('Recent workouts'),
+        ui.gap(),
         if (isLoadingHistory)
           const Center(
             child: Padding(
@@ -417,8 +306,8 @@ class _WorkoutScreenState extends State<WorkoutScreen> {
                           const SizedBox(height: 4),
 
                           Text(
-                            '${exerciseList.length} exercises'
-                            ' • $totalSets sets',
+                            '${_count(exerciseList.length, 'exercise')}'
+                            ' • ${_count(totalSets, 'set')}',
                             style: const TextStyle(
                               color: textMuted,
                               fontSize: 12,
@@ -920,30 +809,6 @@ class _WorkoutScreenState extends State<WorkoutScreen> {
     );
   }
 
-  void _changeSplit(String? split) {
-    if (split == null) return;
-
-    final days = workoutSplits[split];
-
-    if (days == null || days.isEmpty) return;
-
-    setState(() {
-      selectedSplit = split;
-      selectedWorkoutDay = days.first;
-
-      exercises.clear();
-    });
-  }
-
-  void _changeWorkoutDay(String? day) {
-    if (day == null) return;
-
-    setState(() {
-      selectedWorkoutDay = day;
-      exercises.clear();
-    });
-  }
-
   void _editExercise(int index) {
     _showAddExerciseSheet(context, exercise: exercises[index], index: index);
   }
@@ -998,6 +863,11 @@ class _WorkoutScreenState extends State<WorkoutScreen> {
           (_) {},
         );
 
+        if (!mounted) return;
+        if (widget.workoutToEdit != null) {
+          Navigator.pop(context, true);
+          return;
+        }
         await _loadWorkoutHistory();
         if (!mounted) return;
         setState(() {
@@ -1032,640 +902,311 @@ class _WorkoutScreenState extends State<WorkoutScreen> {
     });
   }
 
-  Widget _buildTrainingSelector() {
-    return Container(
-      width: double.infinity,
-      padding: const EdgeInsets.all(18),
-      decoration: BoxDecoration(
-        color: surface,
-        borderRadius: BorderRadius.circular(18),
-        border: Border.all(color: border),
-      ),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          const Text(
-            'Training Plan',
-            style: TextStyle(
-              color: textDark,
-              fontSize: 16,
-              fontWeight: FontWeight.w800,
-            ),
+  Future<void> _chooseGroups() async {
+    final selected = selectedWorkoutDay
+        .split(' + ')
+        .where(homeExercises.containsKey)
+        .toSet();
+    final result = await ui.sheet<List<String>>(
+      context,
+      'Workout focus',
+      (c, set) => [
+        ui.note(
+          'Select one or more groups. Your exercises will stay in this session.',
+        ),
+        ui.gap(),
+        for (final (title, groups) in [
+          ('Training split', rotation),
+          (
+            'Muscle groups',
+            homeExercises.keys.where((name) => !rotation.contains(name)),
           ),
-
-          const SizedBox(height: 4),
-
-          const Text(
-            'Choose your workout split and today\'s training.',
-            style: TextStyle(color: textMuted, fontSize: 12.5),
+        ]) ...[
+          ui.label(title),
+          ui.gap(6),
+          Wrap(
+            spacing: 6,
+            children: [
+              for (final group in groups)
+                FilterChip(
+                  label: Text(group),
+                  selected: selected.contains(group),
+                  onSelected: (v) => set(() {
+                    if (v) {
+                      selected.add(group);
+                    } else {
+                      selected.remove(group);
+                    }
+                  }),
+                ),
+            ],
           ),
-
-          const SizedBox(height: 18),
-
-          DropdownButtonFormField<String>(
-            isExpanded: true,
-            initialValue: selectedSplit,
-            dropdownColor: surface,
-            style: const TextStyle(
-              fontFamily: "Manrope",
-              color: textDark,
-              fontSize: 14.5,
-              fontWeight: FontWeight.w600,
-            ),
-            icon: const Icon(
-              Icons.keyboard_arrow_down_rounded,
-              color: textMuted,
-            ),
-            decoration: InputDecoration(
-              labelText: 'Workout Split',
-              prefixIcon: const Icon(
-                Icons.account_tree_outlined,
-                color: primaryDark,
-              ),
-              filled: true,
-              fillColor: scaffoldBg,
-              border: OutlineInputBorder(
-                borderRadius: BorderRadius.circular(14),
-                borderSide: BorderSide.none,
-              ),
-              enabledBorder: OutlineInputBorder(
-                borderRadius: BorderRadius.circular(14),
-                borderSide: const BorderSide(color: border),
-              ),
-              focusedBorder: OutlineInputBorder(
-                borderRadius: BorderRadius.circular(14),
-                borderSide: const BorderSide(color: primary, width: 1.6),
-              ),
-            ),
-            items: workoutSplits.keys
-                .map(
-                  (split) => DropdownMenuItem<String>(
-                    value: split,
-                    child: Text(split, style: const TextStyle(color: textDark)),
-                  ),
-                )
-                .toList(),
-            onChanged: _changeSplit,
-          ),
-
-          const SizedBox(height: 14),
-
-          DropdownButtonFormField<String>(
-            isExpanded: true,
-            key: ValueKey(selectedSplit),
-            initialValue: selectedWorkoutDay,
-            dropdownColor: surface,
-            style: const TextStyle(
-              fontFamily: "Manrope",
-              color: textDark,
-              fontSize: 14.5,
-              fontWeight: FontWeight.w600,
-            ),
-            icon: const Icon(
-              Icons.keyboard_arrow_down_rounded,
-              color: textMuted,
-            ),
-            decoration: InputDecoration(
-              labelText: 'Today\'s Training',
-              prefixIcon: const Icon(
-                Icons.fitness_center_rounded,
-                color: primaryDark,
-              ),
-              filled: true,
-              fillColor: scaffoldBg,
-              border: OutlineInputBorder(
-                borderRadius: BorderRadius.circular(14),
-                borderSide: BorderSide.none,
-              ),
-              enabledBorder: OutlineInputBorder(
-                borderRadius: BorderRadius.circular(14),
-                borderSide: const BorderSide(color: border),
-              ),
-              focusedBorder: OutlineInputBorder(
-                borderRadius: BorderRadius.circular(14),
-                borderSide: const BorderSide(color: primary, width: 1.6),
-              ),
-            ),
-            items: availableWorkoutDays
-                .map(
-                  (day) => DropdownMenuItem<String>(
-                    value: day,
-                    child: Text(day, style: const TextStyle(color: textDark)),
-                  ),
-                )
-                .toList(),
-            onChanged: _changeWorkoutDay,
-          ),
+          ui.gap(),
         ],
-      ),
+        if (exercises.isEmpty && !widget.isEditing)
+          TextButton(
+            onPressed: () => Navigator.pop(c, ['Rest']),
+            child: const Text('Rest day'),
+          ),
+        ui.actionButton(
+          'Apply focus',
+          Icons.check,
+          selected.isEmpty ? null : () => Navigator.pop(c, selected.toList()),
+        ),
+      ],
     );
+    if (!mounted || result == null) return;
+    setState(() {
+      selectedWorkoutDay = sessionName(result);
+      selectedSplit = splitFor(result);
+      final available = availableExercises;
+      for (int i = 0; i < exercises.length; i++) {
+        exercises[i] = exercises[i].copyWith(
+          workoutDay: selectedWorkoutDay,
+          isCustom: !available.contains(exercises[i].name),
+        );
+      }
+    });
+  }
+
+  Future<void> _calendar() async {
+    final dates = workoutDates;
+    var focused = selectedDate;
+    var format = CalendarFormat.month;
+    final date = await ui.sheet<DateTime>(
+      context,
+      'Workout date',
+      (c, set) => [
+        TableCalendar(
+          startingDayOfWeek: StartingDayOfWeek.monday,
+          firstDay: DateTime.utc(2020),
+          lastDay: DateTime.utc(2035, 12, 31),
+          focusedDay: focused,
+          calendarFormat: format,
+          availableCalendarFormats: const {
+            CalendarFormat.month: 'Month',
+            CalendarFormat.week: 'Week',
+          },
+          onFormatChanged: (v) => set(() => format = v),
+          onPageChanged: (d) => focused = d,
+          selectedDayPredicate: (d) => isSameDay(d, selectedDate),
+          onDaySelected: (d, _) => Navigator.pop(c, d),
+          eventLoader: (d) =>
+              dates.contains(DateTime(d.year, d.month, d.day)) ? [true] : [],
+          headerStyle: const HeaderStyle(
+            titleCentered: true,
+            titleTextStyle: TextStyle(fontWeight: FontWeight.bold),
+          ),
+          daysOfWeekHeight: 24,
+          rowHeight: 42,
+          calendarStyle: const CalendarStyle(
+            markersMaxCount: 1,
+            markerSize: 6,
+            markerDecoration: BoxDecoration(
+              color: ui.peach,
+              shape: BoxShape.circle,
+            ),
+            selectedDecoration: BoxDecoration(
+              color: ui.green,
+              shape: BoxShape.circle,
+            ),
+            todayDecoration: BoxDecoration(
+              color: ui.lime,
+              shape: BoxShape.circle,
+            ),
+            todayTextStyle: TextStyle(color: ui.ink),
+          ),
+        ),
+        ui.gap(),
+        Row(
+          children: [
+            const Icon(Icons.circle, color: ui.peach, size: 9),
+            ui.gap(6),
+            ui.note('Workout logged'),
+          ],
+        ),
+      ],
+    );
+    if (mounted && date != null) setState(() => selectedDate = date);
   }
 
   @override
   Widget build(BuildContext context) {
+    final standalone = widget.workoutToEdit != null;
+    final rest = selectedWorkoutDay == 'Rest';
+    final streak = currentStreak;
     return Scaffold(
       backgroundColor: scaffoldBg,
-      appBar: AppBar(
-        automaticallyImplyLeading: widget.workoutToEdit != null,
-        title: Text(
-          widget.isEditing
-              ? 'Edit workout'
-              : widget.workoutToEdit != null
-              ? 'Workout plan'
-              : 'Training',
-          style: ui.type(
-            widget.workoutToEdit != null ? 23 : 30,
-            ui.ink,
-            FontWeight.w800,
-          ),
-        ),
-        actions: [
-          Padding(
-            padding: const EdgeInsets.only(right: 18),
-            child: Chip(
-              avatar: const Icon(Icons.bolt_rounded, size: 18),
-              backgroundColor: ui.lime,
-              label: Text('$currentStreak days'),
-            ),
-          ),
-        ],
-      ),
+      appBar: standalone
+          ? AppBar(
+              title: Text(widget.isEditing ? 'Edit workout' : 'Workout plan'),
+            )
+          : null,
       body: SafeArea(
-        child: SingleChildScrollView(
-          physics: const BouncingScrollPhysics(),
-          padding: const EdgeInsets.all(20),
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              if (widget.coach != null) ...[
-                ui.heroImage(
-                  'FitFlow coach',
-                  'Plan my session',
-                  'train',
-                  widget.coach!,
+        child: ui.page([
+          if (!standalone) ...[
+            ui.heading(
+              'Train',
+              size: 32,
+              action: Chip(
+                avatar: const Icon(Icons.bolt_rounded, size: 18),
+                backgroundColor: ui.lime,
+                label: Text(
+                  streak == 0 ? 'Start a streak' : '$streak-day streak',
                 ),
-                ui.gap(),
-              ],
-              _buildWorkoutCalendar(),
-              const SizedBox(height: 20),
-              _buildTrainingSelector(),
-              const SizedBox(height: 26),
-
-              Row(
+              ),
+            ),
+            ui.gap(18),
+          ],
+          ui.panel([
+            TextButton(
+              style: TextButton.styleFrom(
+                foregroundColor: Colors.white,
+                padding: EdgeInsets.zero,
+              ),
+              onPressed: saving ? null : _calendar,
+              child: Row(
                 children: [
-                  const Expanded(
+                  const Icon(
+                    Icons.calendar_month_outlined,
+                    size: 18,
+                    color: ui.lime,
+                  ),
+                  ui.gap(8),
+                  Expanded(
                     child: Text(
-                      "Today's Workout",
-                      style: TextStyle(
-                        color: textDark,
-                        fontSize: 19,
-                        fontWeight: FontWeight.w800,
-                      ),
+                      DateFormat('EEE, d MMM yyyy').format(selectedDate),
                     ),
                   ),
-                  if (exercises.isNotEmpty)
-                    Text(
-                      "${exercises.length} exercise${exercises.length == 1 ? '' : 's'}",
-                      style: const TextStyle(
-                        color: primaryDark,
-                        fontSize: 12.5,
-                        fontWeight: FontWeight.w700,
-                      ),
-                    ),
+                  const Icon(Icons.expand_more_rounded, color: Colors.white70),
                 ],
               ),
-              const SizedBox(height: 4),
-              const Text(
-                "Your exercises for today's training session.",
-                style: TextStyle(color: textMuted, fontSize: 13),
-              ),
-              const SizedBox(height: 16),
-
-              exercises.isEmpty
-                  ? _buildEmptyWorkout()
-                  : Column(
-                      children: exercises.asMap().entries.map((entry) {
-                        return _buildExerciseCard(entry.value, entry.key);
-                      }).toList(),
-                    ),
-
-              const SizedBox(height: 18),
-
-              SizedBox(
-                width: double.infinity,
-                height: 55,
-                child: ElevatedButton.icon(
-                  onPressed: () => _showAddExerciseSheet(context),
-                  style: ElevatedButton.styleFrom(
-                    backgroundColor: primary,
-                    foregroundColor: Colors.white,
-                    elevation: 0,
-                    shape: RoundedRectangleBorder(
-                      borderRadius: BorderRadius.circular(15),
-                    ),
-                  ),
-                  icon: const Icon(Icons.add_rounded),
-                  label: const Text(
-                    "ADD EXERCISE",
-                    style: TextStyle(
-                      fontWeight: FontWeight.bold,
-                      letterSpacing: 0.8,
-                    ),
-                  ),
-                ),
-              ),
-
-              const SizedBox(height: 30),
-
-              const Text(
-                "Workout Summary",
-                style: TextStyle(
-                  color: textDark,
-                  fontSize: 18,
-                  fontWeight: FontWeight.w800,
-                ),
-              ),
-              const SizedBox(height: 14),
-
-              Row(
-                children: [
-                  Expanded(
-                    child: _WorkoutStat(
-                      icon: Icons.fitness_center,
-                      value: "${exercises.length}",
-                      title: "Exercises",
-                    ),
-                  ),
-                  const SizedBox(width: 12),
-                  Expanded(
-                    child: _WorkoutStat(
-                      icon: Icons.repeat_rounded,
-                      value: "$totalSets",
-                      title: "Sets",
-                    ),
-                  ),
-                ],
-              ),
-              const SizedBox(height: 24),
-
-              if (selectedWorkoutDay != 'Rest')
-                SizedBox(
-                  width: double.infinity,
-                  height: 56,
-                  child: ElevatedButton.icon(
-                    onPressed: saving || exercises.isEmpty
-                        ? null
-                        : _finishWorkout,
-                    style: ElevatedButton.styleFrom(
-                      backgroundColor: primaryDark,
-                      foregroundColor: Colors.white,
-                      disabledBackgroundColor: border,
-                      disabledForegroundColor: textMuted,
-                      elevation: 0,
-                      shape: RoundedRectangleBorder(
-                        borderRadius: BorderRadius.circular(15),
-                      ),
-                    ),
-                    icon: const Icon(Icons.check_circle_outline_rounded),
-                    label: Text(
-                      widget.isEditing ? 'UPDATE WORKOUT' : 'FINISH WORKOUT',
-                      style: const TextStyle(
-                        fontWeight: FontWeight.bold,
-                        letterSpacing: 0.7,
-                      ),
-                    ),
-                  ),
-                ),
-
-              const SizedBox(height: 30),
-              _buildWorkoutHistory(),
-              const SizedBox(height: 30),
-              _buildWorkoutGuidance(),
-            ],
-          ),
-        ),
-      ),
-    );
-  }
-
-  Widget _buildWorkoutCalendar() {
-    return Container(
-      padding: const EdgeInsets.fromLTRB(12, 16, 12, 12),
-      decoration: BoxDecoration(
-        color: surface,
-        borderRadius: BorderRadius.circular(20),
-        border: Border.all(color: border),
-      ),
-      child: Column(
-        children: [
-          Row(
-            children: [
-              ui.label("Calendar"),
-              const Spacer(),
-              TextButton(
-                onPressed: () => setState(
-                  () => calendarFormat = calendarFormat == CalendarFormat.week
-                      ? CalendarFormat.month
-                      : CalendarFormat.week,
-                ),
-                child: Text(
-                  calendarFormat == CalendarFormat.week
-                      ? 'Show month'
-                      : 'Show week',
-                ),
-              ),
-            ],
-          ),
-          TableCalendar(
-            startingDayOfWeek: StartingDayOfWeek.monday,
-            firstDay: DateTime.utc(2020, 1, 1),
-            lastDay: DateTime.utc(2035, 12, 31),
-            focusedDay: focusedDay,
-            calendarFormat: calendarFormat,
-            onFormatChanged: (v) => setState(() => calendarFormat = v),
-            onPageChanged: (d) => focusedDay = d,
-            selectedDayPredicate: (day) {
-              return isSameDay(selectedDate, day);
-            },
-            eventLoader: (day) {
-              final normalized = DateTime(day.year, day.month, day.day);
-
-              if (workoutDates.contains(normalized)) {
-                return ['workout'];
-              }
-
-              return [];
-            },
-            onDaySelected: (selected, focused) {
-              setState(() {
-                selectedDate = selected;
-                focusedDay = focused;
-              });
-            },
-            daysOfWeekHeight: 22,
-            rowHeight: 42,
-            calendarBuilders: CalendarBuilders(
-              markerBuilder: (context, date, events) {
-                if (events.isEmpty) return null;
-
-                return Positioned(
-                  bottom: 3,
-                  left: 0,
-                  right: 0,
-                  child: Center(
-                    child: Icon(Icons.circle, size: 6, color: ui.peach),
-                  ),
-                );
-              },
             ),
-            headerStyle: const HeaderStyle(
-              formatButtonVisible: false,
-
-              titleCentered: true,
-              headerPadding: EdgeInsets.only(bottom: 12),
-              titleTextStyle: TextStyle(
-                color: textDark,
-                fontSize: 16,
-                fontWeight: FontWeight.w800,
-              ),
-              leftChevronIcon: Icon(
-                Icons.chevron_left_rounded,
-                color: primaryDark,
-              ),
-              rightChevronIcon: Icon(
-                Icons.chevron_right_rounded,
-                color: primaryDark,
-              ),
+            const Divider(color: Colors.white24),
+            ui.gap(12),
+            ui.label(selectedSplit, ui.lime),
+            ui.gap(5),
+            Row(
+              children: [
+                Expanded(
+                  child: Text(
+                    selectedWorkoutDay,
+                    style: ui.type(28, Colors.white, FontWeight.w800),
+                  ),
+                ),
+                IconButton.filled(
+                  tooltip: 'Change workout focus',
+                  style: IconButton.styleFrom(
+                    backgroundColor: ui.lime,
+                    foregroundColor: ui.ink,
+                  ),
+                  onPressed: saving ? null : _chooseGroups,
+                  icon: const Icon(Icons.tune_rounded),
+                ),
+              ],
             ),
-            daysOfWeekStyle: const DaysOfWeekStyle(
-              weekdayStyle: TextStyle(
-                color: textMuted,
-                fontWeight: FontWeight.w700,
-                fontSize: 11.5,
-              ),
-              weekendStyle: TextStyle(
-                color: textMuted,
-                fontWeight: FontWeight.w700,
-                fontSize: 11.5,
-              ),
-            ),
-            calendarStyle: const CalendarStyle(
-              outsideDaysVisible: false,
-              markersMaxCount: 1,
-              cellMargin: EdgeInsets.all(4),
-              defaultTextStyle: TextStyle(
-                color: textDark,
-                fontWeight: FontWeight.w600,
-              ),
-              weekendTextStyle: TextStyle(
-                color: textDark,
-                fontWeight: FontWeight.w600,
-              ),
-              todayDecoration: BoxDecoration(
-                color: primaryDark,
-                shape: BoxShape.circle,
-              ),
-              todayTextStyle: TextStyle(
+            ui.gap(8),
+            if (rest)
+              ui.note(
+                'Rest day. Change focus to start a workout.',
                 color: Colors.white,
-                fontWeight: FontWeight.bold,
-              ),
-              selectedDecoration: BoxDecoration(
-                color: primary,
-                shape: BoxShape.circle,
-              ),
-              selectedTextStyle: TextStyle(
+              )
+            else ...[
+              ui.note(
+                exercises.isEmpty
+                    ? 'Choose your focus, then add exercises.'
+                    : '${_count(exercises.length, 'exercise')}  ·  ${_count(totalSets, 'set')}  ·  ${_count(totalReps, 'rep')}',
                 color: Colors.white,
-                fontWeight: FontWeight.bold,
               ),
-            ),
-          ),
-          const SizedBox(height: 12),
-          const Divider(color: border, height: 1),
-          const SizedBox(height: 12),
-          Row(
-            mainAxisAlignment: MainAxisAlignment.center,
-            children: [
-              Container(
-                width: 9,
-                height: 9,
-                decoration: const BoxDecoration(
-                  color: primaryDark,
-                  shape: BoxShape.circle,
-                ),
-              ),
-              const SizedBox(width: 6),
-              const Text(
-                "Today",
-                style: TextStyle(color: textMuted, fontSize: 11.5),
-              ),
-              const SizedBox(width: 18),
-              const Icon(Icons.circle, color: ui.peach, size: 6),
-              const SizedBox(width: 6),
-              const Text(
-                "Workout logged",
-                style: TextStyle(color: textMuted, fontSize: 11.5),
+              ui.gap(18),
+              ui.actionButton(
+                'Add exercise',
+                Icons.add_rounded,
+                saving ? null : () => _showAddExerciseSheet(context),
+                bright: true,
               ),
             ],
-          ),
-        ],
-      ),
-    );
-  }
-
-  Widget _buildExerciseCard(WorkoutExercise exercise, int index) {
-    return Dismissible(
-      key: ValueKey(exercise.id),
-      direction: DismissDirection.endToStart,
-      onDismissed: (_) => _deleteExercise(exercise.id),
-      background: Container(
-        margin: const EdgeInsets.only(bottom: 12),
-        alignment: Alignment.centerRight,
-        padding: const EdgeInsets.only(right: 22),
-        decoration: BoxDecoration(
-          color: danger,
-          borderRadius: BorderRadius.circular(16),
-        ),
-        child: const Icon(Icons.delete_outline_rounded, color: Colors.white),
-      ),
-      child: Container(
-        width: double.infinity,
-        margin: const EdgeInsets.only(bottom: 12),
-        padding: const EdgeInsets.all(16),
-        decoration: BoxDecoration(
-          color: surface,
-          borderRadius: BorderRadius.circular(16),
-          border: Border.all(color: border),
-        ),
-        child: Row(
-          children: [
-            Container(
-              width: 44,
-              height: 44,
-              decoration: BoxDecoration(
-                color: softMint,
-                borderRadius: BorderRadius.circular(12),
-              ),
-              child: const Icon(
-                Icons.sports_gymnastics_rounded,
-                color: primaryDark,
-                size: 21,
-              ),
-            ),
-
-            const SizedBox(width: 14),
-
-            Expanded(
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Text(
-                    exercise.name,
-                    style: const TextStyle(
-                      color: textDark,
-                      fontSize: 15,
-                      fontWeight: FontWeight.bold,
+          ], color: ui.ink),
+          if (exercises.isNotEmpty) ...[
+            ui.gap(20),
+            ui.heading('Exercises'),
+            ui.gap(6),
+            ui.note('Tap to edit sets, reps or load. Swipe left to remove.'),
+            ui.gap(12),
+            for (final (i, e) in exercises.indexed)
+              Dismissible(
+                key: ValueKey(e.id),
+                direction: saving
+                    ? DismissDirection.none
+                    : DismissDirection.endToStart,
+                onDismissed: (_) => _deleteExercise(e.id),
+                background: Container(
+                  alignment: Alignment.centerRight,
+                  color: danger,
+                  padding: const EdgeInsets.all(18),
+                  child: const Icon(Icons.delete_outline, color: Colors.white),
+                ),
+                child: Padding(
+                  padding: const EdgeInsets.only(bottom: 8),
+                  child: ui.panel([
+                    ListTile(
+                      contentPadding: const EdgeInsets.symmetric(horizontal: 6),
+                      leading: CircleAvatar(
+                        backgroundColor: ui.haze,
+                        child: Text('${i + 1}', style: ui.type(15)),
+                      ),
+                      title: Text(e.name, style: ui.type(15)),
+                      subtitle: ui.note(
+                        '${_count(e.sets, 'set')} × ${_count(e.reps, 'rep')}${e.workingWeight > 0 ? ' · ${e.workingWeight} kg' : ''}',
+                      ),
+                      trailing: const Icon(Icons.edit_outlined, size: 20),
+                      onTap: saving ? null : () => _editExercise(i),
                     ),
-                  ),
-
-                  const SizedBox(height: 4),
-
-                  Text(
-                    exercise.workingWeight > 0
-                        ? "${exercise.sets} sets × "
-                              "${exercise.reps} reps · "
-                              "${exercise.workingWeight.toStringAsFixed(exercise.workingWeight % 1 == 0 ? 0 : 1)} kg"
-                        : "${exercise.sets} sets × "
-                              "${exercise.reps} reps · Bodyweight",
-                    style: const TextStyle(color: textMuted, fontSize: 12.5),
-                  ),
-
-                  const SizedBox(height: 5),
-
-                  Row(
-                    children: [
-                      const Icon(
-                        Icons.category_outlined,
-                        size: 13,
-                        color: primaryDark,
-                      ),
-
-                      const SizedBox(width: 4),
-
-                      Text(
-                        exercise.workoutDay,
-                        style: const TextStyle(
-                          color: primaryDark,
-                          fontSize: 11,
-                          fontWeight: FontWeight.w600,
-                        ),
-                      ),
-
-                      if (exercise.isCustom) ...[
-                        const SizedBox(width: 8),
-                        const Text(
-                          "• Custom",
-                          style: TextStyle(color: textMuted, fontSize: 11),
-                        ),
-                      ],
-                    ],
-                  ),
-                ],
+                  ], padding: 8),
+                ),
               ),
-            ),
-
-            IconButton(
-              icon: const Icon(Icons.edit_outlined, color: primaryDark),
-              onPressed: () {
-                _editExercise(index);
-              },
+            ui.gap(8),
+            ui.actionButton(
+              saving
+                  ? 'Saving…'
+                  : widget.isEditing
+                  ? 'Update workout'
+                  : 'Finish workout',
+              Icons.check_circle_outline_rounded,
+              saving ? null : _finishWorkout,
             ),
           ],
-        ),
-      ),
-    );
-  }
-
-  Widget _buildEmptyWorkout() {
-    return Container(
-      width: double.infinity,
-      padding: const EdgeInsets.symmetric(horizontal: 25, vertical: 40),
-      decoration: BoxDecoration(
-        color: surface,
-        borderRadius: BorderRadius.circular(20),
-        border: Border.all(color: border),
-      ),
-      child: Column(
-        children: [
-          Container(
-            width: 66,
-            height: 66,
-            alignment: Alignment.center,
-            decoration: const BoxDecoration(
-              color: scaffoldBg,
-              shape: BoxShape.circle,
+          if (widget.coach != null) ...[
+            ui.gap(18),
+            ui.panel(
+              [
+                AspectRatio(
+                  aspectRatio: 2.4,
+                  child: Image.asset('assets/train.png', fit: BoxFit.cover),
+                ),
+                Padding(
+                  padding: const EdgeInsets.symmetric(horizontal: 10),
+                  child: ui.rowLink(
+                    Icons.auto_awesome_rounded,
+                    'Plan with Flow coach',
+                    'Try shoulders + legs',
+                    widget.coach!,
+                    color: ui.lime,
+                    end: const Icon(Icons.north_east_rounded),
+                  ),
+                ),
+              ],
+              padding: 0,
+              tap: widget.coach,
             ),
-            child: const Icon(
-              Icons.fitness_center_outlined,
-              color: textMuted,
-              size: 28,
-            ),
-          ),
-          const SizedBox(height: 16),
-          const Text(
-            "No exercises added",
-            style: TextStyle(
-              color: textDark,
-              fontSize: 16,
-              fontWeight: FontWeight.w700,
-            ),
-          ),
-          const SizedBox(height: 6),
-          const Text(
-            "Start your workout by adding your first exercise.",
-            textAlign: TextAlign.center,
-            style: TextStyle(color: textMuted, fontSize: 13, height: 1.5),
-          ),
-        ],
+          ],
+          if (!standalone) ...[
+            ui.gap(24),
+            _buildWorkoutHistory(),
+            ui.gap(16),
+            _buildWorkoutGuidance(),
+          ],
+        ]),
       ),
     );
   }
@@ -1696,7 +1237,7 @@ class _WorkoutScreenState extends State<WorkoutScreen> {
         exercise: exercise,
       ),
     ).then((result) {
-      if (result != null && result is WorkoutExercise) {
+      if (mounted && result is WorkoutExercise) {
         setState(() {
           if (index == null) {
             exercises.add(result);
@@ -1857,9 +1398,9 @@ class _AddExerciseSheetState extends State<_AddExerciseSheet> {
 
                   const SizedBox(height: 20),
 
-                  const Text(
-                    'Add Exercise',
-                    style: TextStyle(
+                  Text(
+                    widget.exercise == null ? 'Add exercise' : 'Edit exercise',
+                    style: const TextStyle(
                       color: textDark,
                       fontSize: 19,
                       fontWeight: FontWeight.w800,
@@ -2041,7 +1582,10 @@ class _AddExerciseSheetState extends State<_AddExerciseSheet> {
 
                       final number = double.tryParse(value.trim());
 
-                      if (number == null || number < 0 || number > 500) {
+                      if (number == null ||
+                          !number.isFinite ||
+                          number < 0 ||
+                          number > 500) {
                         return 'Enter a valid weight';
                       }
 
@@ -2122,52 +1666,6 @@ class _AddExerciseSheetState extends State<_AddExerciseSheet> {
         ),
       ),
       validator: validator,
-    );
-  }
-}
-
-class _WorkoutStat extends StatelessWidget {
-  final IconData icon;
-  final String value;
-  final String title;
-
-  const _WorkoutStat({
-    required this.icon,
-    required this.value,
-    required this.title,
-  });
-
-  static const Color primaryDark = Color(0xFF124D40);
-  static const Color surface = Color(0xFFFFFFFF);
-  static const Color textDark = Color(0xFF112D28);
-  static const Color textMuted = Color(0xFF5C706A);
-  static const Color border = Color(0xFFE1E7DF);
-
-  @override
-  Widget build(BuildContext context) {
-    return Container(
-      padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 18),
-      decoration: BoxDecoration(
-        color: surface,
-        borderRadius: BorderRadius.circular(16),
-        border: Border.all(color: border),
-      ),
-      child: Column(
-        children: [
-          Icon(icon, color: primaryDark, size: 21),
-          const SizedBox(height: 9),
-          Text(
-            value,
-            style: const TextStyle(
-              color: textDark,
-              fontSize: 18,
-              fontWeight: FontWeight.bold,
-            ),
-          ),
-          const SizedBox(height: 3),
-          Text(title, style: const TextStyle(color: textMuted, fontSize: 10)),
-        ],
-      ),
     );
   }
 }

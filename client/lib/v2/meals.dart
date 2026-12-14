@@ -292,29 +292,14 @@ class _MealsState extends State<Meals> {
       heroImage(
         'On-device scanner',
         'Snap a meal',
-        'veg',
+        'veg.jpg',
         () => addMeal(context, j, date: date, start: 'camera'),
       ),
       gap(),
-      Row(
-        children: [
-          Expanded(
-            child: actionButton(
-              'Add food',
-              Icons.add,
-              () => addMeal(context, j, date: date),
-            ),
-          ),
-          gap(8),
-          Expanded(
-            child: actionButton(
-              'Barcode',
-              Icons.qr_code_scanner,
-              () => addMeal(context, j, date: date, start: 'barcode'),
-              bright: true,
-            ),
-          ),
-        ],
+      actionButton(
+        'Add food',
+        Icons.add,
+        () => addMeal(context, j, date: date),
       ),
       gap(24),
       heading(

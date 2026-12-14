@@ -11,7 +11,11 @@ import 'package:client/v2/today.dart';
 import 'package:client/v2/ui.dart';
 import 'package:client/main/main_navigation.dart';
 import 'package:client/main/workout.dart';
+import 'package:client/main/water.dart';
 import 'package:client/auth/login.dart';
+import 'package:client/auth/register.dart';
+import 'package:client/v2/hydration.dart';
+import 'package:client/v2/training.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/rendering.dart';
 import 'package:flutter/services.dart';
@@ -19,6 +23,8 @@ import 'package:flutter_test/flutter_test.dart';
 
 class Sample extends Journal {
   Sample() : super('fixture');
+  @override
+  Future<List> fetchWater() async => water;
   @override
   DateTime get now => DateTime(2026, 12, 14, 8);
   @override
@@ -64,6 +70,7 @@ void main() {
       ..name = 'Mukul'
       ..water = [
         {
+          'id': 1,
           'amount_ml': 1850,
           'logged_at': '2026-12-14',
           'created_at': '2026-12-14',
@@ -131,31 +138,6 @@ void main() {
     );
     expect(topLabels([245, 2, 1], ['none', 'pizza', 'bread']), isEmpty);
   });
-  test(
-    'barcode parses Open Food Facts values and rejects incomplete products',
-    () {
-      expect(
-        product({
-          'product': {
-            'product_name': 'Milk',
-            'nutriments': {
-              'energy-kcal_100g': 61,
-              'proteins_100g': 3.5,
-              'fat_100g': 3.4,
-              'carbohydrates_100g': 4,
-            },
-          },
-        })!['protein'],
-        3.5,
-      );
-      expect(
-        product({
-          'product': {'product_name': 'Milk'},
-        }),
-        isNull,
-      );
-    },
-  );
   test('serving conversion and direct commands', () {
     expect(
       servingCount('2 idlis', j.foods.firstWhere((e) => e['name'] == 'Idli')),
@@ -190,6 +172,47 @@ void main() {
       expect(foods.every((f) => f['kcal'] <= 150), true);
     },
   );
+  test('coach covers each requested group in one editable session', () {
+    for (final (query, groups) in [
+      ('I want to do shoulders and legs same day', ['Shoulders', 'Legs']),
+      ('quick home chest + back + core', ['Chest', 'Back', 'Abs']),
+      ('Legs & Delts + shoulders', ['Legs', 'Shoulders']),
+      ('biceps and triceps', ['Biceps', 'Triceps']),
+      ('full body workout', rotation),
+    ]) {
+      expect(explicitIntent(query), 'train');
+      final draft = workoutDraft(j, query);
+      expect(draft['workout_day'], groups.join(' + '));
+      expect(draft['workout_date'], j.today);
+      final names = [for (final e in draft['exercises']) e['name']];
+      final library = query.contains('home') ? homeExercises : exerciseLibrary;
+      for (final g in groups) {
+        expect(names.any(library[g]!.contains), isTrue, reason: g);
+      }
+      expect(exercisesFor(draft['workout_day']), containsAll(names));
+      expect(names.toSet().length, names.length);
+    }
+    expect(explicitIntent('chest and arm measurements'), isNot('train'));
+    expect(explicitIntent('show my shoulder press PR'), 'records');
+  });
+  testWidgets('choose an hourly reminder inside Water Tracker', (tester) async {
+    final journal = Journal('test')..reminderInterval = 3;
+    await tester.pumpWidget(
+      MaterialApp(
+        theme: fitTheme(),
+        home: Scaffold(body: WaterReminders(journal)),
+      ),
+    );
+    await tester.tap(find.text('Every 3 hours'));
+    await tester.pumpAndSettle();
+    expect(find.text('Turn off reminders'), findsOneWidget);
+    await tester.tap(find.byType(DropdownButtonFormField<int>));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Every hour').last);
+    await tester.pumpAndSettle();
+    expect(find.text('Every hour'), findsOneWidget);
+    expect(journal.reminderInterval, 3);
+  });
   for (final size in [const Size(390, 844), const Size(320, 640)]) {
     testWidgets('V2 screens at ${size.width}', (tester) async {
       tester.view.physicalSize = size;
@@ -199,7 +222,7 @@ void main() {
       void go(int i) {}
       for (final (i, body) in <Widget>[
         Today(j, go),
-        WorkoutScreen(history: const [], coach: () {}),
+        WorkoutScreen(history: j.workouts, coach: () {}),
         Meals(j),
         Progress(j),
         Coach(j, go),
@@ -207,8 +230,10 @@ void main() {
         FoodFinder(j),
         WorkoutScreen(
           history: const [],
-          workoutToEdit: workoutDraft(j, 'legs at home'),
+          workoutToEdit: workoutDraft(j, 'shoulders and legs'),
         ),
+        const RegisterScreen(),
+        WaterTrackerScreen(j),
       ].indexed) {
         final key = GlobalKey();
         await tester.pumpWidget(
@@ -226,11 +251,8 @@ void main() {
         await tester.pumpAndSettle();
         if (i == 0) {
           await tester.runAsync(() async {
-            for (final f in ['train', 'veg']) {
-              await precacheImage(
-                AssetImage('assets/$f.jpg'),
-                key.currentContext!,
-              );
+            for (final f in ['train.png', 'veg.jpg', 'mark.png']) {
+              await precacheImage(AssetImage('assets/$f'), key.currentContext!);
             }
           });
           await tester.pumpAndSettle();
@@ -253,6 +275,99 @@ void main() {
       }
     });
   }
+  testWidgets('change muscle groups and exercise details from a coach plan', (
+    tester,
+  ) async {
+    tester.view.physicalSize = const Size(320, 640);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.resetPhysicalSize);
+    addTearDown(tester.view.resetDevicePixelRatio);
+    await tester.pumpWidget(
+      MaterialApp(
+        theme: fitTheme(),
+        home: Scaffold(body: Coach(j, (_) {})),
+      ),
+    );
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Train shoulders and legs today'));
+    await tester.pumpAndSettle();
+    await tester.ensureVisible(find.text('Open workout plan'));
+    await tester.tap(find.text('Open workout plan'));
+    await tester.pumpAndSettle();
+    expect(find.text('Shoulders + Legs'), findsOneWidget);
+    await tester.tap(find.byIcon(Icons.expand_more_rounded));
+    await tester.pumpAndSettle();
+    expect(find.text('Workout date'), findsOneWidget);
+    await tester.tap(find.byIcon(Icons.close));
+    await tester.pumpAndSettle();
+    await tester.tap(find.byTooltip('Change workout focus'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Chest'));
+    await tester.pumpAndSettle();
+    await tester.ensureVisible(find.text('Apply focus'));
+    await tester.tap(find.text('Apply focus'));
+    await tester.pumpAndSettle();
+    expect(find.text('Shoulders + Legs + Chest'), findsOneWidget);
+    await tester.ensureVisible(find.text('Shoulder Press'));
+    await tester.tap(find.text('Shoulder Press'));
+    await tester.pumpAndSettle();
+    expect(find.text('Edit exercise'), findsOneWidget);
+    await tester.enterText(find.byType(TextFormField).last, '12');
+    await tester.ensureVisible(find.text('UPDATE EXERCISE'));
+    await tester.tap(find.text('UPDATE EXERCISE'));
+    await tester.pumpAndSettle();
+    expect(find.textContaining('12.0 kg'), findsOneWidget);
+  });
+
+  testWidgets('Progress has one chart and no body weight option', (
+    tester,
+  ) async {
+    await tester.pumpWidget(
+      MaterialApp(
+        theme: fitTheme(),
+        home: Scaffold(body: Progress(j)),
+      ),
+    );
+    await tester.pumpAndSettle();
+    expect(find.byType(Trend), findsOneWidget);
+    await tester.tap(find.byTooltip('Choose a chart'));
+    await tester.pumpAndSettle();
+    expect(find.text('Weight'), findsNothing);
+    await tester.tap(find.text('Protein'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Show chart'));
+    await tester.pumpAndSettle();
+    expect(find.text('Protein per day'), findsOneWidget);
+  });
+
+  testWidgets('sign up validates confirmation and returns to sign in', (
+    tester,
+  ) async {
+    await tester.pumpWidget(
+      MaterialApp(theme: fitTheme(), home: const LoginScreen()),
+    );
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Sign up'));
+    await tester.pumpAndSettle();
+    final fields = find.byType(TextFormField);
+    expect(fields, findsNWidgets(4));
+    await tester.enterText(fields.at(2), 'secret123');
+    await tester.enterText(fields.last, 'different');
+    await tester.ensureVisible(find.text('Create account'));
+    await tester.tap(find.text('Create account'));
+    await tester.pumpAndSettle();
+    expect(find.text('Passwords do not match'), findsOneWidget);
+    await tester.ensureVisible(find.text('Sign in'));
+    await tester.tap(find.text('Sign in'));
+    await tester.pumpAndSettle();
+    expect(find.text('Welcome back'), findsOneWidget);
+    await tester.tap(find.text('Forgot password?'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Send reset link'));
+    await tester.pumpAndSettle();
+    expect(find.text('Enter a valid email address'), findsOneWidget);
+  });
+
   testWidgets('select a dish, adjust servings and switch to plan', (
     tester,
   ) async {

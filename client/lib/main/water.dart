@@ -1,10 +1,14 @@
 import 'package:flutter/material.dart';
 
+import '../v2/journal.dart';
+import '../v2/hydration.dart';
+import '../v2/ui.dart' as ui;
 import '../services/api_service.dart';
 import '../services/notification_service.dart';
 
 class WaterTrackerScreen extends StatefulWidget {
-  const WaterTrackerScreen({super.key});
+  final Journal journal;
+  const WaterTrackerScreen(this.journal, {super.key});
 
   @override
   State<WaterTrackerScreen> createState() => _WaterTrackerScreenState();
@@ -52,7 +56,7 @@ class _WaterTrackerScreenState extends State<WaterTrackerScreen> {
     setState(() => isLoading = true);
 
     try {
-      final waterHistory = await ApiService.getWaterHistory();
+      final waterHistory = await widget.journal.fetchWater();
 
       if (!mounted) return;
 
@@ -396,9 +400,20 @@ class _WaterTrackerScreenState extends State<WaterTrackerScreen> {
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                _buildAppBar(context),
+                Row(
+                  children: [
+                    const BackButton(),
+                    Expanded(
+                      child: Text(
+                        'Water tracker',
+                        style: ui.type(26, ui.ink, FontWeight.w800),
+                      ),
+                    ),
+                    ui.orb(Icons.water_drop_rounded, color: ui.sky),
+                  ],
+                ),
                 const SizedBox(height: 18),
-                _buildHeader(),
+                WaterReminders(widget.journal),
                 const SizedBox(height: 22),
                 if (isLoading)
                   const Padding(
@@ -423,111 +438,6 @@ class _WaterTrackerScreenState extends State<WaterTrackerScreen> {
             ),
           ),
         ),
-      ),
-    );
-  }
-
-  Widget _buildAppBar(BuildContext context) {
-    return Row(
-      children: [
-        IconButton(
-          onPressed: () => Navigator.pop(context),
-          icon: const Icon(
-            Icons.arrow_back_ios_new_rounded,
-            color: textDark,
-            size: 18,
-          ),
-        ),
-        Container(
-          padding: const EdgeInsets.all(8),
-          decoration: BoxDecoration(
-            color: primary,
-            borderRadius: BorderRadius.circular(11),
-          ),
-          child: const Icon(
-            Icons.water_drop_rounded,
-            color: Colors.white,
-            size: 18,
-          ),
-        ),
-        const SizedBox(width: 10),
-        const Text(
-          "FitFlow",
-          style: TextStyle(
-            color: textDark,
-            fontSize: 18,
-            fontWeight: FontWeight.w800,
-          ),
-        ),
-        const Spacer(),
-        Container(
-          padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 7),
-          decoration: BoxDecoration(
-            color: softMint,
-            borderRadius: BorderRadius.circular(20),
-          ),
-          child: const Text(
-            "HYDRATION",
-            style: TextStyle(
-              color: primaryDark,
-              fontSize: 11,
-              fontWeight: FontWeight.w800,
-              letterSpacing: 0.6,
-            ),
-          ),
-        ),
-      ],
-    );
-  }
-
-  Widget _buildHeader() {
-    return Container(
-      width: double.infinity,
-      padding: const EdgeInsets.fromLTRB(22, 24, 22, 24),
-      decoration: BoxDecoration(
-        color: softMint,
-        borderRadius: BorderRadius.circular(24),
-      ),
-      child: Stack(
-        children: [
-          Positioned(
-            right: -14,
-            top: -10,
-            child: Icon(
-              Icons.water_drop_rounded,
-              size: 90,
-              color: primary.withValues(alpha: 0.14),
-            ),
-          ),
-          Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              const Text(
-                "STAY HYDRATED",
-                style: TextStyle(
-                  color: primaryDark,
-                  fontSize: 11,
-                  fontWeight: FontWeight.w800,
-                  letterSpacing: 1.4,
-                ),
-              ),
-              const SizedBox(height: 8),
-              const Text(
-                "Water Tracker",
-                style: TextStyle(
-                  color: textDark,
-                  fontSize: 25,
-                  fontWeight: FontWeight.w800,
-                ),
-              ),
-              const SizedBox(height: 8),
-              const Text(
-                "Log your water intake throughout the day and stay on top of your hydration goal.",
-                style: TextStyle(color: textMuted, fontSize: 13.5, height: 1.5),
-              ),
-            ],
-          ),
-        ],
       ),
     );
   }

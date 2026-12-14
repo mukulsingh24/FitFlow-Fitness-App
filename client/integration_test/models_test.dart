@@ -27,6 +27,7 @@ void main() {
     final language = Language();
     final expected = {
       'Plan a workout': 'train',
+      'Shoulders and legs on the same day': 'train',
       'Suggest a meal': 'suggest',
       'Protein left?': 'nutrition',
       'Log 250 ml water': 'water',
@@ -55,6 +56,7 @@ void main() {
   ) async {
     final j = Journal('integration-user');
     await j.init();
+    await j.setReminderInterval(3);
     await j.write({
       'kind': 'measure',
       'metric': 'Waist',
@@ -73,7 +75,14 @@ void main() {
     await other.init();
     expect(other.meals(j.today), isEmpty);
     final copy = Journal('integration-user');
-    await copy.init();
+    int? restoredHours;
+    await copy.init(
+      restoreReminder: (hours) async {
+        restoredHours = hours;
+      },
+    );
+    expect(restoredHours, 3);
+    await copy.setReminderInterval(null);
     expect(copy.rows('measure').single['cm'], 84.5);
     expect(totals(copy.meals(copy.today))['kcal'], 324);
     await copy.write(null, key: 'food');

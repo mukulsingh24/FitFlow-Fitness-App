@@ -165,15 +165,18 @@ FitFlow
 
 # FitFlow 2.0
 
-Today shows calories, protein, water and training days. Use the avatar for Profile and the bell for notifications. Health tools remain under Today. Train retains the split editor, calendar and workout history. Meals and Progress use a dated journal. Coach opens editable drafts.
+Home shows calories, protein, water and training days. Open Health on Home to log body weight. Use the avatar for Profile and the bell for notifications.
+
+In Train, tap the date to open the calendar or the sliders to choose one or more muscle groups. Try “Train shoulders and legs today” in Coach to open a single editable plan. You can ask for a quick workout or a home workout. Coach uses a local exercise library and fills in sets and reps based on your history and focus.
 
 ## Coach and food recognition
 
 - The on-device [MiniLM encoder](https://huggingface.co/Arm/minilm-l6-v2-int8-litert) routes English messages to FitFlow actions. The app uses training history, goals, food preferences and meal totals to compose suggestions. It supports defined fitness tasks and cannot answer arbitrary questions. Chat text stays in memory.
 - [Google AIY Food](https://www.kaggle.com/models/google/aiy/tfLite/vision-classifier-food-v1/1) identifies candidate dishes on-device. Centre one dish at a time. Select the closest catalog entry and check portion size. The model does not weigh ingredients or separate a mixed plate. Correct unmatched dishes with search or custom entry.
-- Meals includes 5,203 entries, including [Katori home servings](https://getkatori.com/data), [USDA FNDDS](https://fdc.nal.usda.gov/download-datasets/) and selected Indian menu items from KFC, McDonald’s, Pizza Hut and Burger King. Barcode numbers go to [Open Food Facts](https://world.openfoodfacts.org/data). Nutrition values are estimates. See [data credits and licenses](client/assets/NOTICE.txt).
-- Planned meals do not count toward intake until marked eaten. The calorie calculator supplies the initial energy target when available. Other default targets are editable examples. The water reminder is a daily local check-in, subject to notification permissions and battery scheduling.
-- Progress reports monthly workout volume (load × reps summed over sets), reps, best loads, weight, calories, protein and six measurements. The heaviest set per exercise wins a PR, with reps as the tie-breaker. The Epley calculator accepts 1–10 reps and returns the actual load for a single rep.
+- Meals includes 5,203 entries, including [Katori home servings](https://getkatori.com/data), [USDA FNDDS](https://fdc.nal.usda.gov/download-datasets/) and selected Indian menu items from KFC, McDonald’s, Pizza Hut and Burger King. Nutrition values are estimates. See [data credits and licenses](client/assets/NOTICE.txt).
+- Planned meals do not count toward intake until marked eaten. The calorie calculator supplies the initial energy target when available. Other default targets are editable examples.
+- In Home → Water tracker → Water reminders, choose a repeat interval of 1–24 hours or turn reminders off. The schedule starts when saved and repeats around the clock. It is stored per account on this device. Old daily reminders are retired on sign-in. Notification permissions and battery settings affect delivery.
+- Progress shows monthly workouts, sets and reps. Use the chart controls to view training volume (load × reps summed over sets), best loads, calories, protein or six measurements. Expand Personal records for the one-rep max calculator. The heaviest set per exercise wins a PR, with reps as the tie-breaker. The Epley calculator accepts 1–10 reps and returns the actual load for a single rep.
 
 ## Running the API
 
@@ -197,6 +200,8 @@ flutter pub get
 flutter analyze
 flutter test
 flutter test integration_test/models_test.dart -d <android-device>
+# Use a test device and allow the notification prompt.
+flutter test integration_test/reminder_test.dart -d <android-device>
 ./tool/build-android.ps1
 ```
 

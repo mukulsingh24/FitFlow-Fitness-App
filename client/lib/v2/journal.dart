@@ -75,7 +75,7 @@ class Journal extends ChangeNotifier {
       calories = [],
       alerts = [];
   String name = '';
-  int? reminderHour;
+  int? reminderInterval;
   DateTime get now => DateTime.now();
   String get today => day(now);
   RowData get goals =>
@@ -95,15 +95,18 @@ class Journal extends ChangeNotifier {
 
   List<RowData> meals(String date) =>
       rows('meal').where((e) => e['day'] == date).toList();
+  Future<List> fetchWater() => ApiService.getWaterHistory();
   int get ml => water
       .where((e) => e['logged_at'] == today)
       .fold<int>(0, (v, e) => v + (e['amount_ml'] as int));
-  Future<void> init() async {
+  Future<void> init({Future<void> Function(int?)? restoreReminder}) async {
     foods = await loadFoods();
     final cached = jsonDecode(await _prefs.getString(_key) ?? '{}');
     _entries = Map<String, RowData>.from(cached['entries'] ?? {});
     _pending.addAll(List<String>.from(cached['pending'] ?? []));
-    reminderHour = await _prefs.getInt('${_key}_hour');
+    final hours = await _prefs.getInt('${_key}_water_interval');
+    if (hours != null && hours >= 1 && hours <= 24) reminderInterval = hours;
+    if (!closed) await restoreReminder?.call(reminderInterval);
     ready = true;
     emit();
     await refresh();
@@ -154,7 +157,7 @@ class Journal extends ChangeNotifier {
           (v) => workouts = v
             ..sort((a, b) => b['workout_date'].compareTo(a['workout_date'])),
         ),
-        fetch(ApiService.getWaterHistory, (v) => water = v),
+        fetch(fetchWater, (v) => water = v),
         fetch(ApiService.getCalorieHistory, (v) => calories = v),
         fetch(ApiService.getBMIHistory, (v) => bmi = v),
         fetch(ApiService.getWeightHistory, (v) => weights = v),
@@ -245,14 +248,15 @@ class Journal extends ChangeNotifier {
     }
   }
 
-  Future<void> setHour(int? hour) async {
-    final k = '${_key}_hour';
+  Future<void> setReminderInterval(int? hour) async {
+    if (hour != null) RangeError.checkValueInInterval(hour, 1, 24);
+    final k = '${_key}_water_interval';
     if (hour == null) {
       await _prefs.remove(k);
     } else {
       await _prefs.setInt(k, hour);
     }
-    reminderHour = hour;
+    reminderInterval = hour;
     emit();
   }
 }

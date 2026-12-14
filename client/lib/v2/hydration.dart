@@ -4,60 +4,92 @@ import '../services/api_service.dart';
 import 'journal.dart';
 import 'ui.dart';
 
-String hourLabel(BuildContext c, int h) =>
-    TimeOfDay(hour: h, minute: 0).format(c);
-Future<void> reminder(BuildContext context, Journal j) async {
-  int? selected = j.reminderHour ?? 14;
-  String? error;
-  await sheet<void>(
-    context,
-    'Water reminder',
-    (c, set) => [
-      note(
-        'Schedule a daily check-in for your 3,000 ml water goal. Delivery time may vary with battery settings.',
-      ),
-      gap(),
-      DropdownButton<int>(
-        isExpanded: true,
-        value: selected,
-        hint: const Text('Off'),
-        items: [
-          for (int h = 0; h < 24; h++)
-            DropdownMenuItem(value: h, child: Text(hourLabel(c, h))),
-        ],
-        onChanged: (h) => set(() => selected = h),
-      ),
-      gap(),
-      if (error != null) note(error!),
-      actionButton(
-        'Save daily reminder',
-        Icons.notifications_active_outlined,
-        () async {
-          try {
-            await NotificationService.instance.waterReminder(selected);
-            await j.setHour(selected);
-            if (c.mounted) Navigator.pop(c);
-          } catch (_) {
-            if (c.mounted) {
-              set(
-                () => error =
-                    'Could not schedule. Check your notification permissions.',
-              );
-            }
-          }
-        },
-      ),
-      if (j.reminderHour != null)
-        TextButton(
-          onPressed: () async {
-            await NotificationService.instance.waterReminder(null);
-            await j.setHour(null);
-            if (c.mounted) Navigator.pop(c);
-          },
-          child: const Text('Turn off reminder'),
+String intervalLabel(int hours) =>
+    hours == 1 ? 'Every hour' : 'Every $hours hours';
+
+class WaterReminders extends StatelessWidget {
+  final Journal journal;
+  const WaterReminders(this.journal, {super.key});
+
+  @override
+  Widget build(BuildContext context) => ListenableBuilder(
+    listenable: journal,
+    builder: (context, _) {
+      final hours = journal.reminderInterval;
+      return panel([
+        rowLink(
+          Icons.notifications_active_outlined,
+          'Water reminders',
+          hours == null ? 'Off · Choose an interval' : intervalLabel(hours),
+          () => edit(context),
+          color: sky,
         ),
-    ],
+      ], padding: 8);
+    },
   );
+
+  Future<void> edit(BuildContext context) async {
+    final previous = journal.reminderInterval;
+    int selected = previous ?? 2;
+    bool saving = false;
+    String? error;
+    await sheet<void>(context, 'Water reminders', (c, set) {
+      Future<void> save(int? hours) async {
+        set(() => saving = true);
+        final service = NotificationService.instance;
+        try {
+          await service.waterReminder(hours);
+          try {
+            await journal.setReminderInterval(hours);
+          } catch (_) {
+            await service.waterReminder(previous);
+            rethrow;
+          }
+          if (c.mounted) Navigator.pop(c);
+        } catch (_) {
+          if (c.mounted) {
+            set(() {
+              error =
+                  'Could not update reminders. Check notification permissions and try again.';
+              saving = false;
+            });
+          }
+        }
+      }
+
+      return [
+        note(
+          'Repeat around the clock, starting from when you save. Battery settings may delay notifications.',
+        ),
+        gap(),
+        DropdownButtonFormField<int>(
+          initialValue: selected,
+          decoration: const InputDecoration(labelText: 'Reminder interval'),
+          menuMaxHeight: 290,
+          items: [
+            for (int h = 1; h <= 24; h++)
+              DropdownMenuItem(value: h, child: Text(intervalLabel(h))),
+          ],
+          onChanged: saving ? null : (h) => set(() => selected = h!),
+        ),
+        gap(),
+        if (error != null) ...[
+          note(error!, color: Theme.of(c).colorScheme.error),
+          gap(),
+        ],
+        actionButton(
+          'Save reminder',
+          Icons.notifications_active_outlined,
+          saving ? null : () => save(selected),
+        ),
+        if (previous != null)
+          TextButton(
+            onPressed: saving ? null : () => save(null),
+            child: const Text('Turn off reminders'),
+          ),
+      ];
+    });
+  }
 }
 
 Future<void> waterSheet(

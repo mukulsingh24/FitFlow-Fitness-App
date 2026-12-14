@@ -298,19 +298,13 @@ Widget dateSwitch(
 Widget brand() => Row(
   mainAxisSize: MainAxisSize.min,
   children: [
-    Transform(
-      transform: Matrix4.skewX(-.27),
-      child: Row(
-        crossAxisAlignment: CrossAxisAlignment.end,
-        children: [
-          for (final h in [14.0, 25.0, 20.0])
-            Container(
-              height: h,
-              width: 6,
-              margin: const EdgeInsets.only(right: 2),
-              color: green,
-            ),
-        ],
+    ClipRRect(
+      borderRadius: BorderRadius.circular(11),
+      child: Image.asset(
+        'assets/mark.png',
+        width: 38,
+        height: 38,
+        excludeFromSemantics: true,
       ),
     ),
     gap(9),
@@ -327,7 +321,7 @@ Widget heroImage(
   child: Material(
     color: ink,
     child: Ink.image(
-      image: AssetImage('assets/$asset.jpg'),
+      image: AssetImage('assets/$asset'),
       fit: BoxFit.cover,
       alignment: const Alignment(0, -.19),
       child: Ink(

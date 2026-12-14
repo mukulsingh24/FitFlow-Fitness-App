@@ -3,44 +3,39 @@ import 'package:flutter/material.dart';
 import '../main/workout.dart';
 import '../main/weight.dart';
 import '../main/bmi.dart';
+import '../main/water.dart';
 import 'progress.dart';
 import 'meals.dart';
 import 'hydration.dart';
 import 'journal.dart';
 import 'language.dart';
+import 'training.dart';
 import 'ui.dart';
 
 RowData workoutDraft(Journal j, String input) {
-  const days = ['Push', 'Pull', 'Legs'];
+  final query = input.toLowerCase();
   final last = j.workouts
       .where(
         (e) =>
             e['workout_date'].compareTo(j.today) <= 0 &&
-            days.contains(e['workout_day']),
+            rotation.contains(e['workout_day']),
       )
       .firstOrNull;
-  final selected =
-      days
-          .where((d) => input.toLowerCase().contains(d.toLowerCase()))
-          .firstOrNull ??
-      days[(days.indexOf(last?['workout_day'] ?? '') + 1) % 3];
+  final groups = requestedGroups(query);
+  if (groups.isEmpty) {
+    final i = rotation.indexOf(last?['workout_day'] ?? '');
+    groups.add(rotation[(i + 1) % rotation.length]);
+  }
   final focus = j.goals['focus'];
   final reps = focus == 'Strength'
       ? 5
       : focus == 'Muscle'
       ? 10
       : 8;
-  final home = RegExp('home|no equipment|bodyweight').hasMatch(input);
-  final names = home
-      ? const {
-          'Push': ['Wall push ups', 'Incline push ups', 'Shoulder taps'],
-          'Pull': ['Prone Y raises', 'Reverse snow angels', 'Prone W raises'],
-          'Legs': ['Bodyweight squats', 'Glute bridges', 'Calf raises'],
-        }[selected]!
-      : exerciseLibrary[selected]!.take(input.contains('quick') ? 2 : 3);
+  final names = planExercises(groups, query);
   return {
-    'split': 'Push Pull Legs',
-    'workout_day': selected,
+    'split': splitFor(groups),
+    'workout_day': sessionName(groups),
     'workout_date': j.today,
     'exercises': [
       for (final (i, n) in names.indexed)
@@ -196,6 +191,7 @@ class _CoachState extends State<Coach> {
     });
     bottom();
     try {
+      final direct = explicitIntent(q);
       final foodOptions =
           j.foods
               .where(
@@ -218,7 +214,9 @@ class _CoachState extends State<Coach> {
               )
               .toList()
             ..sort((a, b) => b['name'].length.compareTo(a['name'].length));
-      if (foodOptions.isNotEmpty && !q.contains('workout')) {
+      if (foodOptions.isNotEmpty &&
+          direct != 'train' &&
+          !q.contains('workout')) {
         final f = foodOptions.first;
         final qty = servingCount(q, f);
         reply(
@@ -248,6 +246,7 @@ class _CoachState extends State<Coach> {
             'set goals': 'goals',
             'show my progress this month': 'progress',
           }[q] ??
+          direct ??
           await language.intent(q);
       if (!mounted) return;
       final t = totals(j.meals(j.today));
@@ -259,12 +258,12 @@ class _CoachState extends State<Coach> {
           final exercises = draft['exercises'] as List;
           final sets = exercises.first['sets'] as List;
           reply(
-            "${draft['workout_day']} day · ${goals['focus']}\n${sets.length} sets of ${sets.first['reps']} reps each\n${exercises.map((e) => '• ${e['name']}').join('\n')}\n\nI rotate push, pull and legs using your history. Choose a comfortable load and edit the plan before finishing.",
+            "${draft['workout_day']} · ${goals['focus']}\n${sets.length} sets of ${sets.first['reps']} reps each\n${exercises.map((e) => '• ${e['name']}').join('\n')}\n\nOpen the plan to adjust sets, reps and loads before saving.",
             'Open workout plan',
             () async {
               await open(
                 context,
-                WorkoutScreen(workoutToEdit: draft, changed: j.refresh),
+                WorkoutScreen(workoutToEdit: draft, history: j.workouts),
               );
               await j.refresh();
             },
@@ -305,19 +304,11 @@ class _CoachState extends State<Coach> {
           );
         case 'food':
         case 'photo':
-        case 'barcode':
           reply(
             'Review the serving and meal before logging.',
             'Find food',
-            () => addMeal(
-              context,
-              j,
-              start: intent == 'photo'
-                  ? 'camera'
-                  : intent == 'barcode'
-                  ? 'barcode'
-                  : null,
-            ),
+            () =>
+                addMeal(context, j, start: intent == 'photo' ? 'camera' : null),
           );
         case 'goals':
           reply(
@@ -327,9 +318,12 @@ class _CoachState extends State<Coach> {
           );
         case 'reminder':
           reply(
-            'Pick a time for your daily water check.',
-            'Set reminder',
-            () => reminder(context, j),
+            'Choose how often to get reminders in Water Tracker.',
+            'Open water tracker',
+            () async {
+              await open(context, WaterTrackerScreen(j));
+              await j.refresh();
+            },
           );
         case 'water':
           final m = RegExp(
@@ -431,7 +425,7 @@ class _CoachState extends State<Coach> {
               ),
               gap(),
               note(
-                'Ask about your logs, plan training or find a meal. Review each action before it’s saved.',
+                'Combine muscle groups in one workout, check your progress or plan a meal.',
                 color: Colors.white,
               ),
             ], color: ink),
@@ -444,7 +438,7 @@ class _CoachState extends State<Coach> {
                 for (final example in [
                   (
                     Icons.fitness_center_rounded,
-                    'Build a quick home workout',
+                    'Train shoulders and legs today',
                     lime,
                   ),
                   (
@@ -514,6 +508,7 @@ class _CoachState extends State<Coach> {
           children: [
             for (final s in [
               'Plan a workout',
+              'Build a quick home workout',
               'Suggest a meal',
               'Protein left?',
               'Log 250 ml water',

@@ -5,9 +5,11 @@ import 'calorie.dart';
 import 'weight.dart';
 import '../services/api_service.dart';
 import 'water.dart';
+import '../v2/journal.dart';
 
 class HealthScreen extends StatefulWidget {
-  const HealthScreen({super.key});
+  final Journal journal;
+  const HealthScreen(this.journal, {super.key});
 
   @override
   State<HealthScreen> createState() => _HealthScreenState();
@@ -248,7 +250,7 @@ class _HealthScreenState extends State<HealthScreen> {
                   await Navigator.push(
                     context,
                     MaterialPageRoute(
-                      builder: (_) => const WaterTrackerScreen(),
+                      builder: (_) => WaterTrackerScreen(widget.journal),
                     ),
                   );
 

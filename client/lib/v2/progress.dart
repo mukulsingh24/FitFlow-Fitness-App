@@ -3,7 +3,6 @@ import 'package:flutter/material.dart';
 import 'package:intl/intl.dart';
 import 'journal.dart';
 import 'ui.dart';
-import '../main/weight.dart';
 
 double oneRepMax(num kg, int reps) =>
     reps == 1 ? kg.toDouble() : kg * (1 + reps / 30);
@@ -174,8 +173,12 @@ class _TrendState extends State<Trend> {
                 style: type(26),
               ),
             ),
-            if (points.length > 1)
-              note('${change > 0 ? '+' : ''}${fmt(change)} from start'),
+            if (change != 0)
+              Flexible(
+                child: note(
+                  '${change > 0 ? '+' : ''}${fmt(change)} since day ${sorted.first}',
+                ),
+              ),
           ],
         ),
         gap(14),
@@ -210,7 +213,7 @@ class _TrendState extends State<Trend> {
           ],
         ),
         gap(6),
-        note('Drag across the chart to inspect logged days.'),
+        if (points.length > 1) note('Tap a point to see that day.'),
       ],
     );
   }
@@ -274,8 +277,8 @@ class Progress extends StatefulWidget {
 }
 
 class _ProgressState extends State<Progress> {
-  DateTime month = DateTime(DateTime.now().year, DateTime.now().month);
-  String metric = 'Volume';
+  late DateTime month = DateTime(widget.j.now.year, widget.j.now.month);
+  String metric = 'Reps';
   String? exercise;
   @override
   Widget build(BuildContext context) {
@@ -285,26 +288,13 @@ class _ProgressState extends State<Progress> {
         .where((w) => w['workout_date'].compareTo(j.today) <= 0)
         .toList();
     final stats = Stats(workouts, prefix, metric, exercise: exercise);
-    final last = Stats(
-      workouts,
-      day(DateTime(month.year, month.month - 1)).substring(0, 7),
-      'Volume',
-    );
-    final diff = stats.sessions - last.sessions;
     final measures =
         j.rows('measure').where((e) => e['day'].startsWith(prefix)).toList()
           ..sort((a, b) => b['day'].compareTo(a['day']));
     final data = stats.series;
     var unit = 'kg';
     if (metric == 'Reps') unit = 'reps';
-    if (metric == 'Weight') {
-      for (final e in j.weights) {
-        final String d = e['logged_at'];
-        if (d.startsWith(prefix)) {
-          data.putIfAbsent(d, () => e['weight'].toDouble());
-        }
-      }
-    } else if (metrics.contains(metric)) {
+    if (metrics.contains(metric)) {
       unit = 'cm';
       for (final e in measures.where((e) => e['metric'] == metric)) {
         data.putIfAbsent(e['day'], () => e['cm'].toDouble());
@@ -322,83 +312,107 @@ class _ProgressState extends State<Progress> {
     }
     final records = stats.records.entries.toList()
       ..sort((a, b) => b.value.date.compareTo(a.value.date));
-    return page([
-      heading(
-        'Progress',
-        size: 32,
-        action: TextButton.icon(
-          onPressed: () => calculator(context),
-          icon: const Icon(Icons.calculate_outlined),
-          label: const Text('1RM'),
-        ),
-      ),
-      dateSwitch(context, month, (m) => setState(() => month = m), month: true),
-      panel([
-        label('Training volume', lime),
-        gap(6),
-        Text(
-          '${NumberFormat.decimalPattern().format(stats.volume.round())} kg',
-          style: type(34, Colors.white),
-        ),
-        gap(15),
-        Row(
-          mainAxisAlignment: MainAxisAlignment.spaceBetween,
-          children: [
-            for (final s in [
-              '${stats.sessions} sessions',
-              '${stats.sets} sets',
-              '${stats.reps} reps',
-            ])
-              Text(s, style: type(14, Colors.white)),
+    const training = ['Reps', 'Volume', 'Best load'];
+    final filtered = training.contains(metric) ? stats.records[exercise] : null;
+    Future<void> changeChart() async {
+      var choice = metric;
+      String? lift = filtered == null ? null : exercise;
+      await sheet<void>(
+        context,
+        'Choose a chart',
+        (c, set) => [
+          for (final (title, options) in [
+            ('Training', training),
+            ('Meals', ['Calories', 'Protein']),
+            ('Measurements', metrics),
+          ]) ...[
+            label(title),
+            gap(6),
+            choices(options, choice, (v) => set(() => choice = v)),
+            gap(12),
           ],
-        ),
-        gap(10),
-        note(
-          '${diff > 0 ? '+' : ''}$diff sessions vs ${DateFormat.MMMM().format(DateTime(month.year, month.month - 1))}',
-          color: lime,
-        ),
-      ], color: ink),
+          if (training.contains(choice) && records.isNotEmpty) ...[
+            DropdownButton<String>(
+              isExpanded: true,
+              value: lift ?? '',
+              items: [
+                const DropdownMenuItem(value: '', child: Text('All exercises')),
+                for (final r in records)
+                  DropdownMenuItem(
+                    value: r.key,
+                    child: Text(r.value.name, overflow: TextOverflow.ellipsis),
+                  ),
+              ],
+              onChanged: (v) => set(() => lift = v == '' ? null : v),
+            ),
+            gap(),
+          ],
+          actionButton('Show chart', Icons.check, () {
+            setState(() {
+              metric = choice;
+              exercise = training.contains(choice) ? lift : null;
+            });
+            Navigator.pop(c);
+          }),
+        ],
+      );
+    }
+
+    return page([
+      heading('Progress', size: 32),
+      dateSwitch(context, month, (m) => setState(() => month = m), month: true),
+      gap(6),
+      panel(
+        [
+          Row(
+            children: [
+              for (final (value, title) in [
+                (stats.sessions, 'Workouts'),
+                (stats.sets, 'Sets'),
+                (stats.reps, 'Reps'),
+              ])
+                Expanded(
+                  child: Column(
+                    children: [
+                      FittedBox(
+                        child: Text(
+                          NumberFormat.decimalPattern().format(value),
+                          style: type(29, lime, FontWeight.w800),
+                        ),
+                      ),
+                      gap(4),
+                      note(title, color: Colors.white),
+                    ],
+                  ),
+                ),
+            ],
+          ),
+        ],
+        color: ink,
+        padding: 20,
+      ),
       gap(),
       panel([
         heading(
-          'Trends',
-          action: DropdownButton<String>(
-            value: metric,
-            underline: const SizedBox.shrink(),
-            items: [
-              for (final m in [
-                'Volume',
-                'Reps',
-                'Best load',
-                'Weight',
-                'Calories',
-                'Protein',
-                ...metrics,
-              ])
-                DropdownMenuItem(
-                  value: m,
-                  child: Text(m, style: type(14, green)),
-                ),
-            ],
-            onChanged: (v) => setState(() => metric = v!),
+          switch (metric) {
+            'Volume' => 'Training volume',
+            'Best load' => 'Heaviest lift',
+            _ =>
+              metrics.contains(metric)
+                  ? '$metric measurement'
+                  : '$metric per day',
+          },
+          size: 18,
+          action: IconButton(
+            tooltip: 'Choose a chart',
+            onPressed: changeChart,
+            icon: const Icon(Icons.tune_rounded, color: green),
           ),
         ),
-        if (['Volume', 'Reps', 'Best load'].contains(metric))
-          DropdownButton<String>(
-            isExpanded: true,
-            hint: const Text('All exercises'),
-            value: stats.records.containsKey(exercise) ? exercise : null,
-            items: [
-              const DropdownMenuItem(value: '', child: Text('All exercises')),
-              for (final r in records)
-                DropdownMenuItem(
-                  value: r.key,
-                  child: Text(r.value.name, overflow: TextOverflow.ellipsis),
-                ),
-            ],
-            onChanged: (v) => setState(() => exercise = v == '' ? null : v),
-          ),
-        gap(),
+        if (filtered != null) note(filtered.name),
+        if (metric == 'Volume' && filtered == null)
+          note('${fmt(stats.volume)} kg total this month'),
+        gap(8),
         Trend(
           data,
           unit,
@@ -406,60 +420,58 @@ class _ProgressState extends State<Progress> {
           key: ValueKey('$prefix$metric$exercise'),
         ),
       ]),
-      gap(22),
-      heading(
-        'Measurements',
-        action: IconButton.filled(
-          onPressed: () => measure(context, j),
-          tooltip: 'Add measurement',
-          icon: const Icon(Icons.add),
-        ),
-      ),
-      panel([
-        rowLink(
-          Icons.monitor_weight_outlined,
-          'Body weight',
-          'Log weight or view history',
-          () async {
-            await open(context, const WeightScreen());
-            await j.refresh();
-          },
-        ),
-        for (final e in measures)
-          rowLink(
-            Icons.straighten,
-            '${e['metric']} · ${fmt(e['cm'])} cm',
-            e['day'],
-            () => measure(context, j, old: e),
-            end: IconButton(
-              onPressed: () => removeEntry(context, j, e),
-              icon: const Icon(Icons.close),
-            ),
-          ),
-        if (measures.isEmpty)
-          TextButton(
-            onPressed: () => measure(context, j),
-            child: const Text('Add body measurements'),
-          ),
-      ], padding: 10),
-      gap(22),
-      heading('Personal records'),
-      gap(5),
-      note('All-time heaviest sets • tap a lift to estimate 1RM.'),
       gap(),
       panel([
-        if (records.isEmpty)
-          note('Your first completed workout will appear here.'),
-        for (final r in records)
-          rowLink(
-            Icons.emoji_events_outlined,
-            r.value.name,
-            '${r.value.date} · ${r.value.reps} reps',
-            () => calculator(context, record: r.value),
-            color: lime,
-            end: Text('${fmt(r.value.kg)} kg', style: type(15)),
-          ),
-      ], padding: 12),
+        ExpansionTile(
+          tilePadding: const EdgeInsets.symmetric(horizontal: 6),
+          shape: const Border(),
+          leading: orb(Icons.emoji_events_outlined, color: lime),
+          title: Text('Personal records', style: type(15)),
+          children: [
+            if (records.isEmpty)
+              note('Complete a workout to see your best lifts.'),
+            for (final r in records)
+              rowLink(
+                Icons.fitness_center,
+                r.value.name,
+                '${r.value.date} · ${r.value.reps} reps',
+                () => calculator(context, record: r.value),
+                end: Text('${fmt(r.value.kg)} kg', style: type(14)),
+              ),
+            TextButton.icon(
+              onPressed: () => calculator(context),
+              icon: const Icon(Icons.calculate_outlined),
+              label: const Text('One-rep max calculator'),
+            ),
+          ],
+        ),
+        const Divider(color: line, height: 1),
+        ExpansionTile(
+          tilePadding: const EdgeInsets.symmetric(horizontal: 6),
+          shape: const Border(),
+          leading: orb(Icons.straighten_rounded, color: lilac),
+          title: Text('Measurements', style: type(15)),
+          children: [
+            for (final e in measures)
+              rowLink(
+                Icons.straighten,
+                '${e['metric']} · ${fmt(e['cm'])} cm',
+                e['day'],
+                () => measure(context, j, old: e),
+                end: IconButton(
+                  tooltip: 'Remove measurement',
+                  onPressed: () => removeEntry(context, j, e),
+                  icon: const Icon(Icons.close),
+                ),
+              ),
+            TextButton.icon(
+              onPressed: () => measure(context, j),
+              icon: const Icon(Icons.add),
+              label: const Text('Add measurement'),
+            ),
+          ],
+        ),
+      ], padding: 10),
     ], refresh: j.refresh);
   }
 }

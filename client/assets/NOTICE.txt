@@ -12,8 +12,7 @@ Both models are distributed under Apache 2.0. See LICENSE-aiy.txt.
 Manrope is distributed under the SIL Open Font License. See OFL.txt.
 https://github.com/google/fonts/tree/main/ofl/manrope
 
-Training and meal photographs courtesy of Unsplash, used under the Unsplash license.
-https://images.unsplash.com/photo-1538805060514-97d9cc17730c
+Meal photograph courtesy of Unsplash, used under the Unsplash license.
 https://images.unsplash.com/photo-1512621776951-a57141f2eefd
 https://unsplash.com/license
 
@@ -28,6 +27,3 @@ https://mcdindia.com/wp-content/uploads/2025/12/product-nutritional-information-
 https://d1rgpf387mknul.cloudfront.net/1784611238pdfNI21Jul26pdf
 https://www.pizzahut.co.in/order/pdfs/in/nutritionals.6875af05163a32efc1bd637ee7bdfab4.pdf
 https://proteinpermeal.com/chains/kfc-india
-• Barcode lookups use Open Food Facts, licensed under the Open Database License (ODbL). Only scanned or entered product codes are sent. Product data is user-contributed.
-https://world.openfoodfacts.org/data
-https://opendatacommons.org/licenses/odbl/1-0/

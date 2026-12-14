@@ -184,9 +184,8 @@ class Today extends StatelessWidget {
                       Padding(
                         padding: EdgeInsets.only(top: i == 0 ? 0 : 11),
                         child: InkWell(
-                          onTap: () => i == 2
-                              ? visit(const WaterTrackerScreen())
-                              : go(2),
+                          onTap: () =>
+                              i == 2 ? visit(WaterTrackerScreen(j)) : go(2),
                           child: Column(
                             crossAxisAlignment: CrossAxisAlignment.start,
                             children: [
@@ -337,7 +336,7 @@ class Today extends StatelessWidget {
       heroImage(
         'Training  /  ${goals['focus']}',
         'Start a workout',
-        'train',
+        'train.png',
         () => go(1),
       ),
       gap(),
@@ -362,24 +361,15 @@ class Today extends StatelessWidget {
           Icons.water_drop_outlined,
           'Water tracker',
           '${max(0, 3000 - j.ml)} ml left today',
-          () => visit(const WaterTrackerScreen()),
+          () => visit(WaterTrackerScreen(j)),
           color: sky,
-        ),
-        rowLink(
-          Icons.alarm_rounded,
-          'Water reminder',
-          j.reminderHour == null
-              ? 'Set a daily check-in'
-              : 'Daily at ${hourLabel(context, j.reminderHour!)}',
-          () => reminder(context, j),
-          color: lilac,
         ),
       ], padding: 10),
       gap(20),
       heading(
         'Health',
         action: TextButton(
-          onPressed: () => visit(const HealthScreen()),
+          onPressed: () => visit(HealthScreen(j)),
           child: const Text('All tools'),
         ),
       ),

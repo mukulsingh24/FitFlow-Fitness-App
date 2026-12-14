@@ -34,12 +34,11 @@ class _MainNavigationScreenState extends State<MainNavigationScreen>
 
   Future<void> start() async {
     try {
-      await j.init();
-      if (mounted && j.reminderHour != null) {
-        await NotificationService.instance
-            .waterReminder(j.reminderHour)
-            .catchError((_) {});
-      }
+      await j.init(
+        restoreReminder: (hours) => NotificationService.instance
+            .restoreWaterReminder(hours)
+            .catchError((_) {}),
+      );
     } catch (_) {
       if (mounted) setState(() => failed = true);
     }
@@ -163,7 +162,7 @@ class FitTabs extends StatelessWidget {
         NavigationDestination(
           icon: Icon(Icons.home_outlined),
           selectedIcon: Icon(Icons.home_rounded),
-          label: 'Today',
+          label: 'Home',
         ),
         NavigationDestination(
           icon: Icon(Icons.fitness_center_rounded),
