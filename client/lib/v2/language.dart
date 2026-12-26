@@ -24,7 +24,6 @@ const examples = <String, List<String>>{
     'How many calories have I eaten?',
   ],
   'food': ['Add a food to my meal log', 'I ate two servings for lunch'],
-  'photo': ['Estimate calories from a photo of my food'],
   'water': ['Track how much water I drank today', 'Log hydration'],
   'weight': ['Record my body weight in kilograms'],
   'measure': ['Track waist size and body measurements'],
@@ -163,9 +162,6 @@ String? explicitIntent(String query) {
     return 'nutrition';
   }
   if (RegExp(r'\b(remind|reminder)\b').hasMatch(s)) return 'reminder';
-  if (RegExp(r'\b(photograph|photo|camera|picture)\b').hasMatch(s)) {
-    return 'photo';
-  }
   if (isTrainingRequest(s)) return 'train';
   return null;
 }
@@ -175,7 +171,6 @@ String? fallback(String query) {
   final s = query.toLowerCase();
   for (final (pattern, key) in [
     ('remind', 'reminder'),
-    ('photo|camera|picture', 'photo'),
     ('1rm|rep max', 'max'),
     ('record|\\bprs?\\b', 'records'),
     ('bmi', 'bmi'),

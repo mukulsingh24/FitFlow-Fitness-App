@@ -2,7 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:intl/intl.dart';
 import 'journal.dart';
 import 'ui.dart';
-import 'scan.dart';
+import 'food_finder.dart';
 
 String mealTime(int h) => h < 11
     ? 'Breakfast'
@@ -14,14 +14,13 @@ String mealTime(int h) => h < 11
 Future<bool> addMeal(
   BuildContext context,
   Journal j, {
-  String? start,
   RowData? item,
   DateTime? date,
   String? slot,
   bool planned = false,
   double qty = 1,
 }) async {
-  final f = item ?? await open<RowData>(context, FoodFinder(j, start: start));
+  final f = item ?? await open<RowData>(context, FoodFinder(j));
   if (!context.mounted || f == null) return false;
   var when = date ?? j.now;
   var meal = slot ?? mealTime(j.now.hour);
@@ -288,13 +287,6 @@ class _MealsState extends State<Meals> {
       ),
       dateSwitch(context, date, (d) => setState(() => selected = d)),
       macros(totals(entries), j.goals),
-      gap(),
-      heroImage(
-        'On-device scanner',
-        'Snap a meal',
-        'veg.jpg',
-        () => addMeal(context, j, date: date, start: 'camera'),
-      ),
       gap(),
       actionButton(
         'Add food',

@@ -349,12 +349,12 @@ class Today extends StatelessWidget {
           color: lime,
         ),
         rowLink(
-          Icons.camera_alt_outlined,
-          'Scan a meal',
+          Icons.restaurant_menu_rounded,
+          'Meal plan',
           planned == 0
-              ? 'Identify a dish from a photo'
-              : '$planned planned • tap to scan',
-          () => addMeal(context, j, start: 'camera'),
+              ? 'Plan meals and review your food log'
+              : '$planned planned for today',
+          () => go(2),
           color: peach,
         ),
         rowLink(

@@ -6,7 +6,7 @@ import 'package:client/v2/journal.dart';
 import 'package:client/v2/meals.dart';
 import 'package:client/v2/language.dart';
 import 'package:client/v2/progress.dart';
-import 'package:client/v2/scan.dart';
+import 'package:client/v2/food_finder.dart';
 import 'package:client/v2/today.dart';
 import 'package:client/v2/ui.dart';
 import 'package:client/main/main_navigation.dart';
@@ -20,6 +20,19 @@ import 'package:flutter/material.dart';
 import 'package:flutter/rendering.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
+
+class MealJournal extends Journal {
+  MealJournal() : super('meal-test');
+  final log = <RowData>[];
+
+  @override
+  Iterable<RowData> rows(String kind) => kind == 'meal' ? log : [];
+
+  @override
+  Future<void> write(RowData? data, {String? key}) async {
+    log.add(data!);
+  }
+}
 
 class Sample extends Journal {
   Sample() : super('fixture');
@@ -91,7 +104,15 @@ void main() {
     )..addFont(rootBundle.load('fonts/MaterialIcons-Regular.otf'))).load();
   });
   test('menu portions are complete, positive and scaled', () {
-    expect(j.foods.length, greaterThanOrEqualTo(292));
+    expect(j.foods.any((f) => f['source'] == 'USDA'), isFalse);
+    expect(
+      j.foods.where((f) => f['source'] == 'Indian').length,
+      greaterThan(150),
+    );
+    expect(
+      j.foods.where((f) => f['source'] == 'Basics').length,
+      greaterThanOrEqualTo(100),
+    );
     for (final group in [
       'KFC',
       'McDonald’s',
@@ -118,7 +139,29 @@ void main() {
       closeTo(meal['protein'] * 1.5, 0.01),
     );
   });
-  test('real model metadata and tokenizer', () async {
+  test('find everyday foods by name, spelling and word order', () {
+    for (final (query, expected) in [
+      ('rice', 'Rice'),
+      ('rice brown', 'Brown rice'),
+      ('oats', 'Oats'),
+      ('Butter', 'Butter'),
+      ('peanut-butter', 'Peanut butter'),
+      ('  WHEY   protein ', 'Whey protein'),
+      ('chapati', 'Roti'),
+      ('dahi', 'Curd'),
+      ('bhindi', 'Bhindi masala'),
+      ('dal chawal', 'Dal chawal'),
+    ]) {
+      expect(
+        searchFoods(j.foods, query).first['name'],
+        expected,
+        reason: query,
+      );
+    }
+    final whey = searchFoods(j.foods, 'whey').first;
+    expect(servingCount('45g whey protein', whey), 1.5);
+  });
+  test('coach tokenizer', () async {
     final vocab = const LineSplitter().convert(
       await rootBundle.loadString('assets/vocab.txt'),
     );
@@ -126,17 +169,6 @@ void main() {
       for (final (i, t) in vocab.indexed) t: i,
     });
     expect(ids, [101, 7592, 2088, 102]);
-    expect(
-      const LineSplitter()
-          .convert(await rootBundle.loadString('assets/labels.txt'))
-          .length,
-      2024,
-    );
-    expect(
-      photoMatches(j.foods, ['White rice', 'Masala dosa']).first['name'],
-      'Rice',
-    );
-    expect(topLabels([245, 2, 1], ['none', 'pizza', 'bread']), isEmpty);
   });
   test('serving conversion and direct commands', () {
     expect(
@@ -251,7 +283,7 @@ void main() {
         await tester.pumpAndSettle();
         if (i == 0) {
           await tester.runAsync(() async {
-            for (final f in ['train.png', 'veg.jpg', 'mark.png']) {
+            for (final f in ['train.png', 'mark.png']) {
               await precacheImage(AssetImage('assets/$f'), key.currentContext!);
             }
           });
@@ -368,6 +400,50 @@ void main() {
     expect(find.text('Enter a valid email address'), findsOneWidget);
   });
 
+  testWidgets('log half a scoop and omit retired foods from Recent only', (
+    tester,
+  ) async {
+    final journal = MealJournal()..foods = j.foods;
+    journal.log.add({
+      ...food('Old food', '100 g', 'USDA', 90, 1, 14, 3),
+      'day': journal.today,
+      'planned': false,
+      'qty': 1,
+      'slot': 'Lunch',
+    });
+    await tester.pumpWidget(
+      MaterialApp(
+        theme: fitTheme(),
+        home: Scaffold(body: Meals(journal)),
+      ),
+    );
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Add food'));
+    await tester.pumpAndSettle();
+    expect(find.text('USDA'), findsNothing);
+    expect(find.text('Camera'), findsNothing);
+    await tester.tap(find.text('Basics'));
+    await tester.pumpAndSettle();
+    await tester.enterText(find.byType(EditableText), 'whey');
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Whey protein'));
+    await tester.pumpAndSettle();
+    await tester.enterText(find.byType(TextFormField), '0.5');
+    await tester.pumpAndSettle();
+    expect(find.text('60 kcal'), findsOneWidget);
+    await tester.ensureVisible(find.text('Log food'));
+    await tester.tap(find.text('Log food'));
+    await tester.pumpAndSettle();
+    expect(journal.log.last['qty'], 0.5);
+    expect(totals(journal.log)['protein'], 13);
+    await tester.tap(find.text('Add food'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Recent'));
+    await tester.pumpAndSettle();
+    expect(find.text('Old food'), findsNothing);
+    expect(find.text('Whey protein'), findsOneWidget);
+  });
+
   testWidgets('select a dish, adjust servings and switch to plan', (
     tester,
   ) async {
@@ -379,6 +455,10 @@ void main() {
     );
     await tester.pumpAndSettle();
     await tester.tap(find.text('Add food'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Indian'));
+    await tester.pumpAndSettle();
+    await tester.enterText(find.byType(EditableText), 'soya chaap');
     await tester.pumpAndSettle();
     await tester.tap(find.text('Soya chaap'));
     await tester.pumpAndSettle();

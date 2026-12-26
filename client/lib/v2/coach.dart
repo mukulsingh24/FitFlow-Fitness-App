@@ -68,6 +68,11 @@ List<RowData> suggestedFoods(Journal j, String query) {
     if (!['Indian', 'Basics'].contains(e['source']) || e['kcal'] > cap) {
       return false;
     }
+    // Ingredients can be logged on their own but aren't meals.
+    if (n.endsWith('(raw)') ||
+        (e['unit'] as String).endsWith(' dry') && n != 'Oats') {
+      return false;
+    }
     if (diet == 'Vegan') {
       return [
         'Tofu',
@@ -78,12 +83,15 @@ List<RowData> suggestedFoods(Journal j, String query) {
         'Oats',
         'Apple',
         'Rice',
+        'Brown rice',
+        'Peanut butter',
+        'Roasted chana',
         'Avocado',
       ].contains(n);
     }
     if (diet == 'Vegetarian' &&
         RegExp(
-          'chicken|egg|mutton|hamburger',
+          'chicken|egg|mutton|hamburger|fish|prawn',
           caseSensitive: false,
         ).hasMatch(n)) {
       return false;
@@ -303,12 +311,10 @@ class _CoachState extends State<Coach> {
             () => addMeal(context, j),
           );
         case 'food':
-        case 'photo':
           reply(
             'Review the serving and meal before logging.',
             'Find food',
-            () =>
-                addMeal(context, j, start: intent == 'photo' ? 'camera' : null),
+            () => addMeal(context, j),
           );
         case 'goals':
           reply(

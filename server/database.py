@@ -11,18 +11,29 @@ DATABASE_URL = os.getenv("DATABASE_URL", "").strip()
 if not DATABASE_URL:
     raise ValueError("DATABASE_URL is not set in the .env file")
 
-# Supabase already pools connections. Avoid multiplying idle sessions across
-# serverless workers and keep database sockets short-lived.
-options = {}
-url = make_url(DATABASE_URL)
-if url.get_backend_name() == "postgresql":
-    options["connect_args"] = {"connect_timeout": 10}
-    if os.getenv("VERCEL") or (url.host or "").endswith((".supabase.co", ".supabase.com")):
-        options["connect_args"]["sslmode"] = "require"
+def connection_options(url):
+    if url.get_backend_name() != "postgresql":
+        return {}
+    args = {"connect_timeout": 15}
+    host = url.host or ""
+    if host.endswith(".neon.tech"):
+        import certifi
+        args.update(sslmode="verify-full", sslrootcert=certifi.where())
+    elif os.getenv("VERCEL") or host.endswith((".supabase.co", ".supabase.com")):
+        if url.query.get("sslmode") not in ("verify-ca", "verify-full"):
+            args["sslmode"] = "require"
+    options = {"connect_args": args}
     if os.getenv("VERCEL"):
+        # The provider pools connections across serverless workers.
         from sqlalchemy.pool import NullPool
         options["poolclass"] = NullPool
-engine = create_engine(DATABASE_URL, pool_pre_ping=True, hide_parameters=True, **options)
+    return options
+
+
+engine = create_engine(
+    DATABASE_URL, pool_pre_ping=True, hide_parameters=True,
+    **connection_options(make_url(DATABASE_URL)),
+)
 
 SessionLocal = sessionmaker(
     autocommit=False,

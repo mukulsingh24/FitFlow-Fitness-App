@@ -1,29 +1,13 @@
 import 'package:flutter/foundation.dart';
 import 'dart:convert';
 import 'package:client/v2/language.dart';
-import 'package:client/v2/scan.dart';
 import 'package:client/v2/journal.dart';
-import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:integration_test/integration_test.dart';
 
 void main() {
   IntegrationTestWidgetsFlutterBinding.ensureInitialized();
-  testWidgets('MobileNet and MiniLM inference run locally', (tester) async {
-    final jpg = await rootBundle.load('assets/veg.jpg');
-    final model = await rootBundle.load('assets/food.tflite');
-    final labels = const LineSplitter().convert(
-      await rootBundle.loadString('assets/labels.txt'),
-    );
-    final scores = classify((
-      jpg.buffer.asUint8List(),
-      model.buffer.asUint8List(),
-    ));
-    expect(scores.length, labels.length);
-    final names = topLabels(scores, labels);
-    debugPrint('Detected dishes $names');
-    expect(names, isNotEmpty);
-    expect(photoMatches(await loadFoods(), names), isNotEmpty);
+  testWidgets('MiniLM inference runs locally', (tester) async {
     final language = Language();
     final expected = {
       'Plan a workout': 'train',
@@ -64,7 +48,7 @@ void main() {
       'day': j.today,
     }, key: 'test');
     await j.write({
-      ...j.foods.first,
+      ...j.foods.firstWhere((f) => f['name'] == 'Soya chaap'),
       'day': j.today,
       'kind': 'meal',
       'slot': 'Lunch',

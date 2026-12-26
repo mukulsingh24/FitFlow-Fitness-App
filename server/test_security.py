@@ -4,16 +4,28 @@ import unittest
 from unittest.mock import patch
 
 from fastapi.testclient import TestClient
-from sqlalchemy import create_engine
+from sqlalchemy import create_engine, make_url
+from sqlalchemy.pool import NullPool
 from sqlalchemy.exc import SQLAlchemyError
 from sqlalchemy.orm import sessionmaker
 from sqlalchemy.pool import StaticPool
 
 with patch.dict(os.environ, DATABASE_URL="sqlite://", FIREBASE_PROJECT_ID="test-project", VERCEL="1"):
     from auth import verify_firebase_token
-    from database import Base, get_db
+    from database import Base, connection_options, get_db
     from main import app
     from models import User
+
+
+class ConnectionTest(unittest.TestCase):
+    @patch.dict(os.environ, VERCEL="1")
+    def test_neon_tls_and_pooling(self):
+        url = make_url("postgresql://ep-example-pooler.ap-southeast-2.aws.neon.tech/neondb?sslmode=disable")
+        options = connection_options(url)
+        self.assertIs(options["poolclass"], NullPool)
+        self.assertEqual(options["connect_args"]["sslmode"], "verify-full")
+        self.assertTrue(os.path.isfile(options["connect_args"]["sslrootcert"]))
+        self.assertEqual(connection_options(make_url("sqlite://")), {})
 
 
 class SecurityTest(unittest.TestCase):
