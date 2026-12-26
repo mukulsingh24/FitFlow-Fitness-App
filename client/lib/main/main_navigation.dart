@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'package:firebase_auth/firebase_auth.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
@@ -20,6 +21,18 @@ class _MainNavigationScreenState extends State<MainNavigationScreen>
     with WidgetsBindingObserver {
   late final Journal j;
   DateTime? lastBack;
+  Timer? midnight;
+  void scheduleDayChange() {
+    midnight?.cancel();
+    final now = j.now;
+    final tomorrow = DateTime(now.year, now.month, now.day + 1);
+    midnight = Timer(tomorrow.difference(now), () {
+      if (!mounted) return;
+      j.emit();
+      scheduleDayChange();
+    });
+  }
+
   int index = 0;
   bool failed = false;
   final visited = {0};
@@ -29,6 +42,7 @@ class _MainNavigationScreenState extends State<MainNavigationScreen>
     WidgetsBinding.instance.addObserver(this);
     final user = FirebaseAuth.instance.currentUser!;
     j = Journal(user.uid)..name = user.displayName ?? '';
+    scheduleDayChange();
     start();
   }
 
@@ -47,13 +61,17 @@ class _MainNavigationScreenState extends State<MainNavigationScreen>
   @override
   void dispose() {
     WidgetsBinding.instance.removeObserver(this);
+    midnight?.cancel();
     j.dispose();
     super.dispose();
   }
 
   @override
   void didChangeAppLifecycleState(AppLifecycleState state) {
-    if (state == AppLifecycleState.resumed && j.ready) j.refresh();
+    if (state == AppLifecycleState.resumed && j.ready) {
+      scheduleDayChange();
+      j.refresh();
+    }
   }
 
   void go(int i) {

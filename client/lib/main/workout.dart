@@ -1,3 +1,5 @@
+import '../v2/learn.dart';
+import '../v2/lessons.dart';
 import 'package:flutter/material.dart';
 import '../v2/ui.dart' as ui;
 import '../v2/training.dart';
@@ -1127,6 +1129,18 @@ class _WorkoutScreenState extends State<WorkoutScreen> {
               ),
             ],
           ], color: ui.ink),
+          if (!standalone) ...[
+            ui.gap(12),
+            ui.panel([
+              ui.rowLink(
+                Icons.play_circle_outline_rounded,
+                'Learn exercises',
+                'Animated demos with voice guidance',
+                () => ui.open(context, const ExerciseLibrary()),
+                color: ui.lime,
+              ),
+            ], padding: 8),
+          ],
           if (exercises.isNotEmpty) ...[
             ui.gap(20),
             ui.heading('Exercises'),
@@ -1159,7 +1173,17 @@ class _WorkoutScreenState extends State<WorkoutScreen> {
                       subtitle: ui.note(
                         '${_count(e.sets, 'set')} × ${_count(e.reps, 'rep')}${e.workingWeight > 0 ? ' · ${e.workingWeight} kg' : ''}',
                       ),
-                      trailing: const Icon(Icons.edit_outlined, size: 20),
+                      trailing: lessonFor(e.name) == null
+                          ? const Icon(Icons.edit_outlined, size: 20)
+                          : IconButton(
+                              tooltip: 'Watch ${e.name}',
+                              icon: const Icon(
+                                Icons.play_circle_outline_rounded,
+                                color: ui.green,
+                              ),
+                              onPressed: () =>
+                                  ui.open(context, DemoPlayer(e.name)),
+                            ),
                       onTap: saving ? null : () => _editExercise(i),
                     ),
                   ], padding: 8),
@@ -1496,6 +1520,15 @@ class _AddExerciseSheetState extends State<_AddExerciseSheet> {
                     },
                   ),
 
+                  if (!isCustomExercise &&
+                      selectedExercise != null &&
+                      lessonFor(selectedExercise!) != null)
+                    TextButton.icon(
+                      onPressed: () =>
+                          ui.open(context, DemoPlayer(selectedExercise!)),
+                      icon: const Icon(Icons.play_circle_outline),
+                      label: const Text('Watch demo'),
+                    ),
                   if (isCustomExercise) ...[
                     const SizedBox(height: 14),
 

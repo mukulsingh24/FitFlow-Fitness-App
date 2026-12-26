@@ -40,25 +40,25 @@ class Today extends StatelessWidget {
           text: "${w['workout_day']} workout",
           icon: Icons.fitness_center,
         ),
-      for (final e in j.bmi.take(3))
+      for (final e in j.bmi.take(1))
         (
           date: e['created_at'],
           text: 'BMI • ${fmt(e['bmi'])}',
           icon: Icons.monitor_heart_outlined,
         ),
-      for (final e in j.calories.take(3))
+      for (final e in j.calories.take(1))
         (
           date: e['created_at'],
           text: 'Calorie target • ${e['target_calories'].round()} kcal',
           icon: Icons.bolt,
         ),
-      for (final e in j.weights.take(3))
+      for (final e in j.weights.take(1))
         (
           date: e['created_at'],
           text: 'Weight • ${fmt(e['weight'])} kg',
           icon: Icons.monitor_weight_outlined,
         ),
-      for (final e in j.water.take(3))
+      for (final e in j.water.take(1))
         (
           date: e['created_at'],
           text: 'Water • ${e['amount_ml']} ml',
@@ -92,7 +92,7 @@ class Today extends StatelessWidget {
           ),
           IconButton(
             tooltip: 'Profile',
-            onPressed: () => visit(const ProfileScreen()),
+            onPressed: () => visit(ProfileScreen(j)),
             icon: CircleAvatar(
               radius: 19,
               backgroundColor: haze,

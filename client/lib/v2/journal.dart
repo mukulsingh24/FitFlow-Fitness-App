@@ -260,3 +260,10 @@ class Journal extends ChangeNotifier {
     emit();
   }
 }
+
+int compareMeasurements(RowData a, RowData b) {
+  final byDay = (b['day'] as String).compareTo(a['day']);
+  return byDay != 0
+      ? byDay
+      : (b['key'] ?? '').toString().compareTo((a['key'] ?? '').toString());
+}

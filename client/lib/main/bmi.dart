@@ -1,3 +1,4 @@
+import '../v2/trends.dart';
 import 'package:flutter/material.dart';
 import '../services/api_service.dart';
 import '../services/notification_service.dart';
@@ -749,25 +750,19 @@ class _BmiCalculatorScreenState extends State<BmiCalculatorScreen> {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
+        HealthTrend('BMI', bmiHistory),
+        const SizedBox(height: 22),
         const Text(
-          "BMI History",
+          "Latest entry",
           style: TextStyle(
             color: textDark,
-            fontSize: 20,
-            fontWeight: FontWeight.bold,
+            fontSize: 18,
+            fontWeight: FontWeight.w800,
           ),
         ),
-
-        const SizedBox(height: 6),
-
-        const Text(
-          "Track how your BMI changes over time.",
-          style: TextStyle(color: textMuted, fontSize: 13),
-        ),
-
         const SizedBox(height: 16),
 
-        ...bmiHistory.map((record) {
+        ...bmiHistory.take(1).map((record) {
           final double bmiValue = (record['bmi'] as num).toDouble();
 
           final double weight = (record['weight'] as num).toDouble();

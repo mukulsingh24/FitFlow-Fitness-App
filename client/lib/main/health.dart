@@ -57,7 +57,7 @@ class _HealthScreenState extends State<HealthScreen> {
 
       final List<Map<String, dynamic>> activities = [];
 
-      for (final record in bmiHistory) {
+      for (final record in bmiHistory.take(1)) {
         activities.add({
           'type': 'bmi',
           'bmi': record['bmi'],
@@ -66,7 +66,7 @@ class _HealthScreenState extends State<HealthScreen> {
         });
       }
 
-      for (final record in calorieHistory) {
+      for (final record in calorieHistory.take(1)) {
         activities.add({
           'type': 'calorie',
           'calories': record['target_calories'],
@@ -74,7 +74,7 @@ class _HealthScreenState extends State<HealthScreen> {
           'created_at': record['created_at'],
         });
       }
-      for (final record in weightHistory) {
+      for (final record in weightHistory.take(1)) {
         activities.add({
           'type': 'weight',
           'weight': record['weight'],
@@ -98,6 +98,7 @@ class _HealthScreenState extends State<HealthScreen> {
       if (!mounted) return;
 
       setState(() {
+        latestBmi = latestCalories = latestWeight = null;
         if (bmiHistory.isNotEmpty) {
           final latestBMI = bmiHistory.first;
           latestBmi = (latestBMI['bmi'] as num?)?.toDouble();
@@ -114,7 +115,7 @@ class _HealthScreenState extends State<HealthScreen> {
           latestWeight = (latestWeightRecord['weight'] as num?)?.toDouble();
         }
 
-        recentHealthActivity = activities.take(5).toList();
+        recentHealthActivity = activities;
 
         isLoadingHealth = false;
       });

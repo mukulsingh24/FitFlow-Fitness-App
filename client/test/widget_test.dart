@@ -351,7 +351,7 @@ void main() {
     expect(find.textContaining('12.0 kg'), findsOneWidget);
   });
 
-  testWidgets('Progress has one chart and no body weight option', (
+  testWidgets('Progress has one chart and offers health and meal metrics', (
     tester,
   ) async {
     await tester.pumpWidget(
@@ -364,9 +364,10 @@ void main() {
     expect(find.byType(Trend), findsOneWidget);
     await tester.tap(find.byTooltip('Choose a chart'));
     await tester.pumpAndSettle();
-    expect(find.text('Weight'), findsNothing);
+    expect(find.text('Body weight'), findsOneWidget);
     await tester.tap(find.text('Protein'));
     await tester.pumpAndSettle();
+    await tester.ensureVisible(find.text('Show chart'));
     await tester.tap(find.text('Show chart'));
     await tester.pumpAndSettle();
     expect(find.text('Protein per day'), findsOneWidget);

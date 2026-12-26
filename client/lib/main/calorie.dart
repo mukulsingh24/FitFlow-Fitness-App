@@ -1,3 +1,4 @@
+import '../v2/trends.dart';
 import 'package:flutter/material.dart';
 import '../services/api_service.dart';
 import '../services/notification_service.dart';
@@ -1281,22 +1282,19 @@ class _CalorieCalculatorScreenState extends State<CalorieCalculatorScreen>
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
+        HealthTrend('Calorie target', calorieHistory),
+        const SizedBox(height: 22),
         const Text(
-          "Calorie History",
+          "Latest entry",
           style: TextStyle(
             color: textDark,
-            fontSize: 20,
-            fontWeight: FontWeight.bold,
+            fontSize: 18,
+            fontWeight: FontWeight.w800,
           ),
-        ),
-        const SizedBox(height: 6),
-        const Text(
-          "Your previous daily calorie targets.",
-          style: TextStyle(color: textMuted, fontSize: 13),
         ),
         const SizedBox(height: 16),
 
-        ...calorieHistory.map((record) {
+        ...calorieHistory.take(1).map((record) {
           final double target = (record['target_calories'] as num).toDouble();
 
           final double weight = (record['weight_kg'] as num).toDouble();

@@ -1,4 +1,9 @@
-import 'dart:math';
+import 'stats.dart';
+import 'trends.dart';
+import 'report.dart';
+import 'photos.dart';
+export 'stats.dart';
+export 'trends.dart';
 import 'package:flutter/material.dart';
 import 'package:intl/intl.dart';
 import 'journal.dart';
@@ -6,53 +11,6 @@ import 'ui.dart';
 
 double oneRepMax(num kg, int reps) =>
     reps == 1 ? kg.toDouble() : kg * (1 + reps / 30);
-
-class Record {
-  final String name, date;
-  final double kg;
-  final int reps;
-  Record(this.name, this.date, this.kg, this.reps);
-}
-
-class Stats {
-  final Map<String, Record> records = {};
-  final Map<String, double> series = {};
-  int sessions = 0, sets = 0, reps = 0;
-  double volume = 0;
-  Stats(List workouts, String month, String metric, {String? exercise}) {
-    for (final w in workouts) {
-      final String date = w['workout_date'];
-      if (w['workout_day'] == 'Rest') continue;
-      final inMonth = date.startsWith(month);
-      if (inMonth) sessions++;
-      for (final e in w['exercises']) {
-        final String name = e['name'].trim();
-        final key = name.toLowerCase();
-        for (final s in e['sets']) {
-          final double kg = (s['weight'] ?? 0).toDouble();
-          final int count = s['reps'];
-          final old = records[key];
-          if (old == null ||
-              kg > old.kg ||
-              (kg == old.kg && count > old.reps)) {
-            records[key] = Record(name, date, kg, count);
-          }
-          if (!inMonth) continue;
-          volume += kg * count;
-          sets++;
-          reps += count;
-          if (exercise != null && key != exercise) continue;
-          if (metric == 'Best load') {
-            series[date] = max(series[date] ?? 0, kg);
-          } else if (metric == 'Volume' || metric == 'Reps') {
-            series[date] =
-                (series[date] ?? 0) + (metric == 'Volume' ? kg * count : count);
-          }
-        }
-      }
-    }
-  }
-}
 
 Future<void> calculator(BuildContext context, {Record? record}) async {
   var load = record == null ? '' : fmt(record.kg),
@@ -134,141 +92,6 @@ Future<void> measure(BuildContext context, Journal j, {RowData? old}) async {
   );
 }
 
-class Trend extends StatefulWidget {
-  final Map<String, double> data;
-  final String unit;
-  final int days;
-  const Trend(this.data, this.unit, this.days, {super.key});
-  @override
-  State<Trend> createState() => _TrendState();
-}
-
-class _TrendState extends State<Trend> {
-  int? selected;
-  @override
-  Widget build(BuildContext context) {
-    final points = {
-      for (final e in widget.data.entries)
-        int.parse(e.key.substring(8, 10)): e.value,
-    };
-    if (points.isEmpty) {
-      return Padding(
-        padding: const EdgeInsets.symmetric(vertical: 28),
-        child: note('No entries this month. Log a value to see the trend.'),
-      );
-    }
-    final sorted = points.keys.toList()..sort();
-    final current = points.containsKey(selected) ? selected! : sorted.last;
-    final change = points[current]! - points[sorted.first]!;
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.stretch,
-      children: [
-        label('Day $current'),
-        gap(3),
-        Row(
-          children: [
-            Expanded(
-              child: Text(
-                '${fmt(points[current]!)} ${widget.unit}',
-                style: type(26),
-              ),
-            ),
-            if (change != 0)
-              Flexible(
-                child: note(
-                  '${change > 0 ? '+' : ''}${fmt(change)} since day ${sorted.first}',
-                ),
-              ),
-          ],
-        ),
-        gap(14),
-        LayoutBuilder(
-          builder: (c, box) {
-            void pick(Offset p) {
-              final x =
-                  (p.dx - 6) / (box.maxWidth - 12) * (widget.days - 1) + 1;
-              setState(
-                () => selected = sorted.reduce(
-                  (a, b) => (a - x).abs() < (b - x).abs() ? a : b,
-                ),
-              );
-            }
-
-            return GestureDetector(
-              behavior: HitTestBehavior.opaque,
-              onTapDown: (d) => pick(d.localPosition),
-              onHorizontalDragUpdate: (d) => pick(d.localPosition),
-              child: CustomPaint(
-                size: Size(box.maxWidth, 130),
-                painter: _Plot(points, current, widget.days),
-              ),
-            );
-          },
-        ),
-        gap(6),
-        Row(
-          mainAxisAlignment: MainAxisAlignment.spaceBetween,
-          children: [
-            for (final d in [1, 8, 15, 22, widget.days]) note('$d'),
-          ],
-        ),
-        gap(6),
-        if (points.length > 1) note('Tap a point to see that day.'),
-      ],
-    );
-  }
-}
-
-class _Plot extends CustomPainter {
-  final Map<int, double> points;
-  final int current, days;
-  _Plot(this.points, this.current, this.days);
-  @override
-  void paint(Canvas c, Size s) {
-    final sorted = points.keys.toList()..sort();
-    final low = points.values.reduce(min), high = points.values.reduce(max);
-    Offset pos(int d) => Offset(
-      6 + (d - 1) / (days - 1) * (s.width - 12),
-      high == low
-          ? s.height / 2
-          : 8 + (high - points[d]!) / (high - low) * (s.height - 16),
-    );
-    for (int i = 0; i <= 4; i++) {
-      final y = s.height * i / 4;
-      c.drawLine(Offset(0, y), Offset(s.width, y), Paint()..color = line);
-    }
-    final path = Path()..addPolygon(sorted.map(pos).toList(), false);
-    final area = Path.from(path)
-      ..lineTo(pos(sorted.last).dx, s.height)
-      ..lineTo(pos(sorted.first).dx, s.height)
-      ..close();
-    c.drawPath(
-      area,
-      Paint()
-        ..shader = const LinearGradient(
-          begin: Alignment.topCenter,
-          end: Alignment.bottomCenter,
-          colors: [Color(0x750b9368), Color(0x030b9368)],
-        ).createShader(Offset.zero & s),
-    );
-    c.drawPath(
-      path,
-      Paint()
-        ..style = PaintingStyle.stroke
-        ..strokeJoin = StrokeJoin.round
-        ..color = green
-        ..strokeWidth = 3,
-    );
-    for (final d in sorted) {
-      c.drawCircle(pos(d), d == current ? 6 : 3, Paint()..color = green);
-    }
-    c.drawCircle(pos(current), 3.5, Paint()..color = lime);
-  }
-
-  @override
-  bool shouldRepaint(_Plot old) => true;
-}
-
 class Progress extends StatefulWidget {
   final Journal j;
   const Progress(this.j, {super.key});
@@ -290,16 +113,18 @@ class _ProgressState extends State<Progress> {
     final stats = Stats(workouts, prefix, metric, exercise: exercise);
     final measures =
         j.rows('measure').where((e) => e['day'].startsWith(prefix)).toList()
-          ..sort((a, b) => b['day'].compareTo(a['day']));
+          ..sort(compareMeasurements);
     final data = stats.series;
     var unit = 'kg';
     if (metric == 'Reps') unit = 'reps';
-    if (metrics.contains(metric)) {
-      unit = 'cm';
-      for (final e in measures.where((e) => e['metric'] == metric)) {
-        data.putIfAbsent(e['day'], () => e['cm'].toDouble());
-      }
-    } else if (['Calories', 'Protein'].contains(metric)) {
+    final readings = switch (metric) {
+      'Body weight' => j.weights,
+      'Water' => j.water,
+      'BMI' => j.bmi,
+      'Calorie target' => j.calories,
+      _ => null,
+    };
+    if (['Calories', 'Protein'].contains(metric)) {
       unit = metric == 'Calories' ? 'kcal' : 'g';
       for (final e
           in j
@@ -324,6 +149,7 @@ class _ProgressState extends State<Progress> {
           for (final (title, options) in [
             ('Training', training),
             ('Meals', ['Calories', 'Protein']),
+            ('Health', healthMetrics.keys.toList()),
             ('Measurements', metrics),
           ]) ...[
             label(title),
@@ -396,6 +222,7 @@ class _ProgressState extends State<Progress> {
         heading(
           switch (metric) {
             'Volume' => 'Training volume',
+            _ when readings != null => '$metric trend',
             'Best load' => 'Heaviest lift',
             _ =>
               metrics.contains(metric)
@@ -413,13 +240,34 @@ class _ProgressState extends State<Progress> {
         if (metric == 'Volume' && filtered == null)
           note('${fmt(stats.volume)} kg total this month'),
         gap(8),
-        Trend(
-          data,
-          unit,
-          DateTime(month.year, month.month + 1, 0).day,
-          key: ValueKey('$prefix$metric$exercise'),
-        ),
+        if (readings != null || metrics.contains(metric))
+          HealthTrend(
+            metric,
+            readings?.where((e) => entryDate(e).startsWith(prefix)).toList() ??
+                measures.where((e) => e['metric'] == metric).toList(),
+            embedded: true,
+            key: ValueKey('$prefix$metric'),
+          )
+        else
+          Trend(
+            data,
+            unit,
+            DateTime(month.year, month.month + 1, 0).day,
+            key: ValueKey('$prefix$metric$exercise'),
+          ),
       ]),
+      gap(),
+      panel([
+        ReportLink(j, month),
+        const Divider(height: 1),
+        rowLink(
+          Icons.photo_camera_outlined,
+          'Progress photos',
+          'One photo per month',
+          () => open(context, ProgressPhotos(j.uid, month)),
+          color: sky,
+        ),
+      ], padding: 10),
       gap(),
       panel([
         ExpansionTile(
@@ -451,19 +299,22 @@ class _ProgressState extends State<Progress> {
           shape: const Border(),
           leading: orb(Icons.straighten_rounded, color: lilac),
           title: Text('Measurements', style: type(15)),
+          subtitle: note('Latest per measurement this month'),
           children: [
-            for (final e in measures)
-              rowLink(
-                Icons.straighten,
-                '${e['metric']} · ${fmt(e['cm'])} cm',
-                e['day'],
-                () => measure(context, j, old: e),
-                end: IconButton(
-                  tooltip: 'Remove measurement',
-                  onPressed: () => removeEntry(context, j, e),
-                  icon: const Icon(Icons.close),
+            for (final name in metrics)
+              for (final e
+                  in measures.where((e) => e['metric'] == name).take(1))
+                rowLink(
+                  Icons.straighten,
+                  '${e['metric']} · ${fmt(e['cm'])} cm',
+                  e['day'],
+                  () => measure(context, j, old: e),
+                  end: IconButton(
+                    tooltip: 'Remove measurement',
+                    onPressed: () => removeEntry(context, j, e),
+                    icon: const Icon(Icons.close),
+                  ),
                 ),
-              ),
             TextButton.icon(
               onPressed: () => measure(context, j),
               icon: const Icon(Icons.add),

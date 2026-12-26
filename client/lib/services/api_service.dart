@@ -98,6 +98,23 @@ class ApiService {
     }
   }
 
+  static List<dynamic> localHealthHistory(String body) {
+    // V1 stores naive UTC timestamps. Bucket health entries by the phone's day.
+    final entries = jsonDecode(body) as List<dynamic>;
+    for (final entry in entries) {
+      final stamp = entry['created_at'] as String?;
+      if (stamp == null) continue;
+      final dt = DateTime.tryParse(stamp);
+      if (dt == null) continue;
+      final local = dt.isUtc
+          ? dt.toLocal()
+          : DateTime.parse('${stamp}Z').toLocal();
+      entry['logged_at'] = DateFormat('yyyy-MM-dd').format(local);
+      entry['created_at'] = local.toIso8601String();
+    }
+    return entries;
+  }
+
   static Future<List<dynamic>> getBMIHistory() async {
     final User? user = FirebaseAuth.instance.currentUser;
 
@@ -120,12 +137,10 @@ class ApiService {
     );
 
     if (response.statusCode == 200) {
-      return jsonDecode(response.body) as List<dynamic>;
+      return localHealthHistory(response.body);
     }
 
-    throw Exception(
-      'Failed to load BMI history (${response.statusCode})',
-    );
+    throw Exception('Failed to load BMI history (${response.statusCode})');
   }
 
   static Future<Map<String, dynamic>?> getLatestBMI() async {
@@ -206,9 +221,7 @@ class ApiService {
       return jsonDecode(response.body);
     }
 
-    throw Exception(
-      'Failed to save calories (${response.statusCode})',
-    );
+    throw Exception('Failed to save calories (${response.statusCode})');
   }
 
   static Future<List<dynamic>> getCalorieHistory() async {
@@ -233,12 +246,10 @@ class ApiService {
     );
 
     if (response.statusCode == 200) {
-      return jsonDecode(response.body) as List<dynamic>;
+      return localHealthHistory(response.body);
     }
 
-    throw Exception(
-      'Failed to load calorie history (${response.statusCode})',
-    );
+    throw Exception('Failed to load calorie history (${response.statusCode})');
   }
 
   static Future<Map<String, dynamic>?> getLatestCalories() async {
@@ -366,9 +377,7 @@ class ApiService {
         return jsonDecode(response.body) as Map<String, dynamic>;
       }
 
-      throw Exception(
-        'Failed to load profile (${response.statusCode})',
-      );
+      throw Exception('Failed to load profile (${response.statusCode})');
     } catch (e) {
       debugPrint('GET PROFILE ERROR: ${e.runtimeType}');
       rethrow;
@@ -447,9 +456,7 @@ class ApiService {
     );
 
     if (response.statusCode != 200) {
-      throw Exception(
-        'Failed to save weight (${response.statusCode})',
-      );
+      throw Exception('Failed to save weight (${response.statusCode})');
     }
   }
 
@@ -475,12 +482,10 @@ class ApiService {
     );
 
     if (response.statusCode == 200) {
-      return jsonDecode(response.body) as List<dynamic>;
+      return localHealthHistory(response.body);
     }
 
-    throw Exception(
-      'Failed to load weight history (${response.statusCode})',
-    );
+    throw Exception('Failed to load weight history (${response.statusCode})');
   }
 
   static Future<void> updateWeight({
@@ -583,20 +588,7 @@ class ApiService {
     );
 
     if (response.statusCode == 200) {
-      // V1 stores naive UTC timestamps. Bucket drinks by the phone's day.
-      final entries = jsonDecode(response.body) as List<dynamic>;
-      for (final entry in entries) {
-        final stamp = entry['created_at'] as String?;
-        if (stamp == null) continue;
-        final dt = DateTime.tryParse(stamp);
-        if (dt == null) continue;
-        final local = dt.isUtc
-            ? dt.toLocal()
-            : DateTime.parse('${stamp}Z').toLocal();
-        entry['logged_at'] = DateFormat('yyyy-MM-dd').format(local);
-        entry['created_at'] = local.toIso8601String();
-      }
-      return entries;
+      return localHealthHistory(response.body);
     }
 
     throw Exception('Request failed (${response.statusCode})');
@@ -698,9 +690,7 @@ class ApiService {
     );
 
     if (response.statusCode != 200) {
-      throw Exception(
-        'Failed to update BMI (${response.statusCode})',
-      );
+      throw Exception('Failed to update BMI (${response.statusCode})');
     }
   }
 
@@ -722,9 +712,7 @@ class ApiService {
     );
 
     if (response.statusCode != 200) {
-      throw Exception(
-        'Failed to delete BMI (${response.statusCode})',
-      );
+      throw Exception('Failed to delete BMI (${response.statusCode})');
     }
   }
 

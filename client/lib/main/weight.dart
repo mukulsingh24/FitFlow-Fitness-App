@@ -1,3 +1,4 @@
+import '../v2/trends.dart';
 import 'package:flutter/material.dart';
 import '../services/api_service.dart';
 import '../services/notification_service.dart';
@@ -665,18 +666,15 @@ class _WeightScreenState extends State<WeightScreen> {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
+        HealthTrend('Body weight', weightHistory),
+        const SizedBox(height: 22),
         const Text(
-          "Weight History",
+          "Latest entry",
           style: TextStyle(
             color: textDark,
-            fontSize: 20,
-            fontWeight: FontWeight.bold,
+            fontSize: 18,
+            fontWeight: FontWeight.w800,
           ),
-        ),
-        const SizedBox(height: 6),
-        const Text(
-          "Track how your weight changes over time.",
-          style: TextStyle(color: textMuted, fontSize: 13),
         ),
         const SizedBox(height: 18),
 
@@ -702,7 +700,7 @@ class _WeightScreenState extends State<WeightScreen> {
           ),
 
         if (weightHistory.isNotEmpty)
-          ...weightHistory.map((record) {
+          ...weightHistory.take(1).map((record) {
             final weight = (record["weight"] as num).toDouble();
 
             final date =
@@ -1004,133 +1002,6 @@ class _WeightScreenState extends State<WeightScreen> {
             "• Track weekly trends instead of daily fluctuations.\n\n"
             "• Combine weight tracking with workouts and nutrition for better insights.",
             style: TextStyle(color: textMuted, fontSize: 13.5, height: 1.7),
-          ),
-          const SizedBox(height: 24),
-
-          Container(
-            width: double.infinity,
-            padding: const EdgeInsets.all(18),
-            decoration: BoxDecoration(
-              color: Colors.white,
-              borderRadius: BorderRadius.circular(18),
-              border: Border.all(color: border),
-            ),
-            child: Column(
-              children: [
-                Container(
-                  width: 62,
-                  height: 62,
-                  decoration: BoxDecoration(
-                    color: primary.withValues(alpha: .10),
-                    shape: BoxShape.circle,
-                  ),
-                  child: const Icon(
-                    Icons.show_chart,
-                    color: primaryDark,
-                    size: 30,
-                  ),
-                ),
-
-                const SizedBox(height: 16),
-
-                const Text(
-                  "Weight Progress Graph",
-                  style: TextStyle(
-                    color: textDark,
-                    fontSize: 16,
-                    fontWeight: FontWeight.bold,
-                  ),
-                ),
-
-                const SizedBox(height: 8),
-
-                const Text(
-                  "A beautiful line chart showing your weekly and monthly weight progress will appear here.",
-                  textAlign: TextAlign.center,
-                  style: TextStyle(color: textMuted, fontSize: 13, height: 1.5),
-                ),
-
-                const SizedBox(height: 18),
-
-                Container(
-                  height: 170,
-                  width: double.infinity,
-                  decoration: BoxDecoration(
-                    color: scaffoldBg,
-                    borderRadius: BorderRadius.circular(16),
-                    border: Border.all(color: border),
-                  ),
-                  child: const Center(
-                    child: Column(
-                      mainAxisAlignment: MainAxisAlignment.center,
-                      children: [
-                        Icon(
-                          Icons.multiline_chart,
-                          size: 52,
-                          color: primaryDark,
-                        ),
-                        SizedBox(height: 10),
-                        Text(
-                          "Coming Soon",
-                          style: TextStyle(
-                            color: textDark,
-                            fontWeight: FontWeight.bold,
-                          ),
-                        ),
-                      ],
-                    ),
-                  ),
-                ),
-              ],
-            ),
-          ),
-
-          const SizedBox(height: 22),
-
-          Container(
-            width: double.infinity,
-            padding: const EdgeInsets.all(20),
-            decoration: BoxDecoration(
-              color: surface,
-              borderRadius: BorderRadius.circular(22),
-              border: Border.all(color: border),
-            ),
-            child: Row(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Container(
-                  padding: const EdgeInsets.all(10),
-                  decoration: BoxDecoration(
-                    color: softMint,
-                    borderRadius: BorderRadius.circular(12),
-                  ),
-                  child: const Icon(Icons.auto_graph, color: primaryDark),
-                ),
-
-                const SizedBox(width: 14),
-
-                const Expanded(
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Text(
-                        "More Analytics Coming",
-                        style: TextStyle(
-                          color: textDark,
-                          fontWeight: FontWeight.bold,
-                          fontSize: 16,
-                        ),
-                      ),
-                      SizedBox(height: 8),
-                      Text(
-                        "Future updates will include weekly averages, monthly trends, goal weight tracking, charts and AI-powered insights.",
-                        style: TextStyle(color: textMuted, height: 1.5),
-                      ),
-                    ],
-                  ),
-                ),
-              ],
-            ),
           ),
         ],
       ),

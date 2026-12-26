@@ -1,3 +1,4 @@
+param([switch]$ArmOnly)
 $ErrorActionPreference = "Stop"
 Push-Location (Split-Path $PSScriptRoot -Parent)
 try {
@@ -16,12 +17,15 @@ try {
     if ($release -match 'dev\.flutter\.plugins\.integration_test') { throw "Unexpected Flutter test registration" }
     if ($source -ne $release) { [IO.File]::WriteAllText($path, $release, [Text.UTF8Encoding]::new($false)) }
     try {
-        flutter build apk --release --no-tree-shake-icons --no-pub
+        $targetArgs = @()
+        if ($ArmOnly) { $targetArgs = @('--target-platform=android-arm,android-arm64') }
+        flutter build apk --release --no-tree-shake-icons --no-pub @targetArgs
         if ($LASTEXITCODE -ne 0) { throw "APK build failed" }
         $apk = Get-Item 'build/app/outputs/flutter-apk/app-release.apk'
         if ($apk.Length -ge 200000000) { throw "APK exceeds 200 MB" }
-        Copy-Item -LiteralPath $apk.FullName -Destination '../FitFlow-v2.apk'
-        Write-Output "FitFlow-v2.apk ($($apk.Length) bytes)"
+        $fileName = if ($ArmOnly) { 'FitFlow-v2.1-arm.apk' } else { 'FitFlow-v2.apk' }
+        Copy-Item -LiteralPath $apk.FullName -Destination (Join-Path '..' $fileName)
+        Write-Output "$fileName ($($apk.Length) bytes)"
     } finally {
         if ($source -ne $release) { [IO.File]::WriteAllText($path, $source, [Text.UTF8Encoding]::new($false)) }
     }

@@ -178,6 +178,14 @@ In Train, tap the date to open the calendar or the sliders to choose one or more
 - In Home → Water tracker → Water reminders, choose a repeat interval of 1–24 hours or turn reminders off. The schedule starts when saved and repeats around the clock. It is stored per account on this device. Old daily reminders are retired on sign-in. Notification permissions and battery settings affect delivery.
 - Progress shows monthly workouts, sets and reps. Use the chart controls to view training volume (load × reps summed over sets), best loads, calories, protein or six measurements. Expand Personal records for the one-rep max calculator. The heaviest set per exercise wins a PR, with reps as the tie-breaker. The Epley calculator accepts 1–10 reps and returns the actual load for a single rep.
 
+## FitFlow 2.1
+
+- Tap your avatar to edit personal details, review goals, change water reminders, or open your health trackers.
+- **Health** shows a graph and the newest editable entry for each tracker. Tap or drag on the graph, or use the arrows to inspect individual readings in order. Water also has daily totals. Use **Progress → Choose a chart** to focus on a single month.
+- **Train → Learn exercises** includes illustrated loops and spoken English guidance for every built-in gym and home movement. Search or filter by muscle group, or tap the play icon during a workout. A device text-to-speech voice is required for audio. Unrecognized custom names have no animation.
+- **Progress → Monthly report** opens on the last local day of each month, including February. Until then, the link opens the last available month. Use the month picker for older reports. Reports use the latest available logs, so corrections appear when you reopen the report. The calorie record compares daily intake from meals marked eaten against earlier months. Training records use the heaviest load per exercise, with reps breaking ties. Averages use logged days.
+- **Progress → Progress photos** stores one picture per account per month on this device. Use the camera or gallery and confirm to save or replace this month's picture. Select a saved month to compare with the preceding available photo, zoom in, or delete it. Photos stay outside journal sync and can be lost when app data is cleared.
+
 ## Running the API
 
 V2 runs on [Vercel](https://fitflow-api-v2.vercel.app/ready) and uses the Neon project `fitflow-api-v2` in Sydney. Only the Python service is deployed to Vercel. The archived V1 APK uses a separate Render service. Writes made to the old Supabase database do not sync to Neon.
@@ -210,6 +218,8 @@ flutter test integration_test/models_test.dart -d <android-device>
 flutter test integration_test/reminder_test.dart -d <android-device>
 ./tool/build-android.ps1
 ```
+
+Use `./tool/build-android.ps1 -ArmOnly` to build `FitFlow-v2.1-arm.apk` for ARM and ARM64 phones while preserving the universal APK.
 
 The default API is [FitFlow on Vercel](https://fitflow-api-v2.vercel.app/ready). Override it with `--dart-define=FITFLOW_API=https://your-api-host`. The build script packages the release without the development-only Android integration test plugin and checks the 200 MB limit. It copies `build/app/outputs/flutter-apk/app-release.apk` to `FitFlow-v2.apk` at the repository root. The project uses the existing debug signing key for sideload testing. Configure a private release keystore and matching Firebase certificate fingerprints before store distribution. The root `fitflow.apk` is the archived V1 build.
 

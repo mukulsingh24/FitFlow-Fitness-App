@@ -1,3 +1,4 @@
+import '../v2/trends.dart';
 import 'package:flutter/material.dart';
 
 import '../v2/journal.dart';
@@ -735,18 +736,15 @@ class _WaterTrackerScreenState extends State<WaterTrackerScreen> {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
+        HealthTrend('Water', history),
+        const SizedBox(height: 22),
         const Text(
-          "History",
+          "Latest entry",
           style: TextStyle(
             color: textDark,
             fontSize: 18,
             fontWeight: FontWeight.w800,
           ),
-        ),
-        const SizedBox(height: 4),
-        const Text(
-          "Every glass you've logged, most recent first.",
-          style: TextStyle(color: textMuted, fontSize: 12.5),
         ),
         const SizedBox(height: 14),
         if (history.isEmpty)
@@ -792,13 +790,16 @@ class _WaterTrackerScreenState extends State<WaterTrackerScreen> {
             ),
           )
         else
-          ...history.map((entry) {
+          ...history.take(1).map((entry) {
             final Map<String, dynamic> item = Map<String, dynamic>.from(entry);
 
             return Dismissible(
               key: ValueKey(item["id"]),
               direction: DismissDirection.endToStart,
-              onDismissed: (_) => deleteEntry(item["id"]),
+              onDismissed: (_) {
+                setState(() => history = history.skip(1).toList());
+                deleteEntry(item["id"]);
+              },
               background: Container(
                 margin: const EdgeInsets.only(bottom: 10),
                 alignment: Alignment.centerRight,
